@@ -1,10 +1,10 @@
 import pytest
 
 from inci_lens.data.obf import (
-    count_ingredients,
     deduplicate,
     ingredient_photo_langs,
     is_hair_product,
+    is_inci_list,
     matching_texts,
 )
 
@@ -51,13 +51,18 @@ def test_matching_texts_requires_a_photo_in_the_same_language() -> None:
     assert matching_texts(product) == {"fr": "Aqua"}
 
 
-def test_count_ingredients_keeps_numbered_chemical_names_whole() -> None:
-    assert count_ingredients("Aqua, Glycerin; 1,2-Hexanediol • Parfum,") == 4
-
-
 def test_deduplicate_ignores_case_and_punctuation() -> None:
     first = make_product("1", texts={"en": "Aqua, Glycerin."}, photos=["ingredients_en"])
     same_text = make_product("2", texts={"en": "AQUA GLYCERIN"}, photos=["ingredients_en"])
     other = make_product("3", texts={"en": "Aqua, Parfum"}, photos=["ingredients_en"])
 
     assert deduplicate([same_text, other, first]) == [first, other]
+
+
+def test_is_inci_list_rejects_a_translated_list() -> None:
+    known = frozenset({"aqua", "glycerin"})
+    inci = make_product(texts={"en": "Aqua, Glycerin"}, photos=["ingredients_en"])
+    translated = make_product(texts={"es": "Agua, Glicerina"}, photos=["ingredients_es"])
+
+    assert is_inci_list(inci, known)
+    assert not is_inci_list(translated, known)

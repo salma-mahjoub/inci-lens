@@ -34,6 +34,21 @@ uv run pre-commit install
 uv run pytest
 ```
 
+## Data
+
+Data files are not versioned. Place them in `data/raw/`:
+
+| File                      | Source                                                                                              | Licence      |
+| ------------------------- | --------------------------------------------------------------------------------------------------- | ------------ |
+| `beauty.parquet`          | [Open Food Facts product database](https://huggingface.co/datasets/openfoodfacts/product-database)  | ODbL         |
+| `inci_glossary_2025.mhtml`| [Decision (EU) 2025/1175](https://eur-lex.europa.eu/eli/dec_impl/2025/1175/oj/eng), saved as MHTML  | EU reuse     |
+
+Then print the selection funnel:
+
+```bash
+uv run python -m inci_lens.data.obf
+```
+
 ## Roadmap
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).

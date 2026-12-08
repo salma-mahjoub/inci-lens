@@ -36,8 +36,15 @@ If time runs short, keep recognition and the synthetic data experiment, and drop
   is still not enough, revisit the project.
 - Licence and quality of the detection dataset checked.
 
+## Decisions
+
+- Official names come from the EU glossary of common ingredient names (Decision 2025/1175), because
+  CosIng offers no bulk export of its inventory.
+- A product text is usable when at least 70% of its items are official names.
+
 ## Open decisions
 
+- Source of ingredient functions for the application (the glossary lists names only).
 - Manually annotate a small real test set (50-100 photos), so that detection and recognition errors
   can be measured separately.
 - Repository licence, to settle before going public (Ultralytics YOLO is AGPL-3.0).
