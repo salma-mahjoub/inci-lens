@@ -5,6 +5,7 @@ description = "Read cosmetic ingredient lists from product photos with computer 
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "opencv-python-headless>=5.1.0.95",
     "pandas>=3.1.2",
     "pyarrow>=26.0.1",
 ]
