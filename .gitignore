@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Environments and secrets
+.venv/
+.env
+.env.*
+!.env.example
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Data, models and experiment outputs (never versioned in Git)
+/data/
+/models/
+/runs/
+/mlruns/
+mlflow.db
+*.pt
+*.pth
+*.onnx
+
+# Local-only files
+/*.pdf
+.claude/
+.DS_Store

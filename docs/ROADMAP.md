@@ -1,0 +1,49 @@
+# Roadmap
+
+## Phases
+
+| Days | Phase                                           | Deliverable                              |
+| ---- | ----------------------------------------------- | ---------------------------------------- |
+| 0    | Scoping and project setup                       | Repository, tooling, CI                  |
+| 1-3  | Data: counting, licences, cleaning, synthetic   | Datasets ready, test set frozen          |
+| 4-6  | Ingredient list detection                       | YOLO vs Faster R-CNN comparison          |
+| 7-9  | Text recognition                                | CRNN vs TrOCR, effect of synthetic data  |
+| 10   | Robustness and end-to-end evaluation            | Scores and error analysis                |
+| 11-13| API, web interface, CosIng lookup, deployment   | Working demo                             |
+| 14   | Documentation and video                         | Public release                           |
+
+If time runs short, keep recognition and the synthetic data experiment, and drop Faster R-CNN.
+
+## Experiments
+
+| Experiment     | Comparison                                              | Metric                        |
+| -------------- | ------------------------------------------------------- | ----------------------------- |
+| Detection      | YOLO vs Faster R-CNN                                    | IoU, mAP (food label test)    |
+| Recognition    | CRNN from scratch vs fine-tuned TrOCR (ref. PaddleOCR)  | CER                           |
+| Synthetic data | Plain vs degraded rendering                             | CER gain on real photos       |
+| Robustness     | Clean vs difficult photos                               | Score drop                    |
+| End to end     | Photo to final ingredient list                          | Precision, recall             |
+
+## Rigour rules
+
+- A product never appears in both training and test data.
+- The test set is frozen before any model is trained.
+- Failures are reported along with results.
+
+## Day 1 gates
+
+- At least 300 usable hair products in Open Beauty Facts. Otherwise widen to all cosmetics; if that
+  is still not enough, revisit the project.
+- Licence and quality of the detection dataset checked.
+
+## Open decisions
+
+- Manually annotate a small real test set (50-100 photos), so that detection and recognition errors
+  can be measured separately.
+- Repository licence, to settle before going public (Ultralytics YOLO is AGPL-3.0).
+
+## Git conventions
+
+- One branch per task (`feat/...`, `data/...`, `docs/...`), merged into `main` through a pull request.
+- [Conventional Commits](https://www.conventionalcommits.org/) messages.
+- No data or model weights in Git.
