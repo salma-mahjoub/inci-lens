@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "Read cosmetic ingredient lists from product photos with computer vision."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
+]
 
 [dependency-groups]
 dev = [
