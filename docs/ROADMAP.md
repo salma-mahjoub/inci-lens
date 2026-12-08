@@ -41,6 +41,10 @@ If time runs short, keep recognition and the synthetic data experiment, and drop
 - Official names come from the EU glossary of common ingredient names (Decision 2025/1175), because
   CosIng offers no bulk export of its inventory.
 - A product text is usable when at least 70% of its items are official names.
+- Photos are excluded only when their short side is under 150 pixels. Blur and brightness measures
+  did not predict readability, so they are recorded for the robustness analysis instead.
+- Some images are digital renderings or screenshots, not photos. Exclude them from the real test set
+  when annotating it.
 
 ## Open decisions
 
