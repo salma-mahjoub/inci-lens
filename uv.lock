@@ -57,6 +57,7 @@ name = "inci-lens"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "numpy" },
     { name = "opencv-python-headless" },
     { name = "pandas" },
     { name = "pyarrow" },
@@ -71,6 +72,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "numpy", specifier = ">=2.5.5" },
     { name = "opencv-python-headless", specifier = ">=5.1.0.95" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "pyarrow", specifier = ">=26.0.1" },
