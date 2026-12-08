@@ -6,10 +6,21 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
+from inci_lens.data.glossary import (
+    build_known_names,
+    clean_text,
+    known_ratio,
+    load_glossary,
+    normalize_name,
+    split_ingredients,
+)
+
 DATA_PATH = Path("data/raw/beauty.parquet")
 COLUMNS = ["code", "product_name", "categories_tags", "ingredients_text", "images"]
 PHOTO_PREFIX = "ingredients_"
 MIN_INGREDIENTS = 5
+# Share of official names below which a text is not a usable INCI list.
+MIN_KNOWN_RATIO = 0.7
 
 # Chosen from the words actually found in category tags and product names.
 HAIR_PATTERN = re.compile(
@@ -20,8 +31,6 @@ HAIR_PATTERN = re.compile(
 NOT_HAIR_PATTERN = re.compile(
     r"hair remov|depilat|dépilat|épilat|enthaar|\blips?\b|cuticle|\bnails?\b|fabric"
 )
-# A comma between two digits belongs to a chemical name, as in "1,2-Hexanediol".
-SEPARATOR_PATTERN = re.compile(r"(?<!\d),|,(?!\d)|[;•·●]")
 
 Product = dict
 
@@ -58,19 +67,11 @@ def matching_texts(product: Product) -> dict[str, str]:
     }
 
 
-def count_ingredients(text: str) -> int:
-    """Count the separated items of an ingredient list."""
-    return sum(any(char.isalpha() for char in part) for part in SEPARATOR_PATTERN.split(text))
-
-
 def has_enough_ingredients(product: Product) -> bool:
     """Reject texts too short to be a real ingredient list."""
-    return any(count_ingredients(t) >= MIN_INGREDIENTS for t in matching_texts(product).values())
-
-
-def normalize_text(text: str) -> str:
-    """Ignore case, spacing and punctuation when comparing two lists."""
-    return "".join(char for char in text.casefold() if char.isalnum())
+    return any(
+        len(split_ingredients(t)) >= MIN_INGREDIENTS for t in matching_texts(product).values()
+    )
 
 
 def deduplicate(products: list[Product]) -> list[Product]:
@@ -79,7 +80,7 @@ def deduplicate(products: list[Product]) -> list[Product]:
     seen_texts: set[str] = set()
     unique = []
     for product in sorted(products, key=lambda p: p["code"]):
-        texts = {normalize_text(t) for t in matching_texts(product).values()}
+        texts = {normalize_name(clean_text(t)) for t in matching_texts(product).values()}
         if product["code"] in seen_codes or texts & seen_texts:
             continue
         seen_codes.add(product["code"])
@@ -97,18 +98,29 @@ FILTERS: list[tuple[str, Callable[[Product], object]]] = [
 ]
 
 
-def select_products(products: list[Product]) -> list[tuple[str, list[Product]]]:
+def is_inci_list(product: Product, known_names: frozenset[str]) -> bool:
+    """Reject texts where too few items are official names (noise, translations)."""
+    texts = matching_texts(product).values()
+    return any(known_ratio(text, known_names) >= MIN_KNOWN_RATIO for text in texts)
+
+
+def select_products(
+    products: list[Product], known_names: frozenset[str]
+) -> list[tuple[str, list[Product]]]:
     """Apply every step and keep the remaining products after each one."""
     steps = [("all products", products)]
     for label, keep in FILTERS:
         products = [product for product in products if keep(product)]
         steps.append((label, products))
+    products = [product for product in products if is_inci_list(product, known_names)]
+    steps.append((f"with >= {MIN_KNOWN_RATIO:.0%} official names", products))
     steps.append(("without duplicates", deduplicate(products)))
     return steps
 
 
 def main() -> None:
-    for label, remaining in select_products(load_products()):
+    known_names = build_known_names(load_glossary())
+    for label, remaining in select_products(load_products(), known_names):
         print(f"{label:<32}{len(remaining):>8}")
 
 
