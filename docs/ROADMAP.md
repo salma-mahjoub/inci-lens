@@ -45,12 +45,14 @@ If time runs short, keep recognition and the synthetic data experiment, and drop
   did not predict readability, so they are recorded for the robustness analysis instead.
 - Some images are digital renderings or screenshots, not photos. Exclude them from the real test set
   when annotating it.
+- Evaluation sets are frozen in [`splits/obf_v1.csv`](../splits/obf_v1.csv): 80 photos annotated by
+  hand (list box and checked text, so that detection and recognition errors can be measured
+  separately), 20 reserves, 200 for validation, and the rest for end-to-end testing. Barcodes and
+  photo addresses come from Open Beauty Facts (ODbL).
 
 ## Open decisions
 
 - Source of ingredient functions for the application (the glossary lists names only).
-- Manually annotate a small real test set (50-100 photos), so that detection and recognition errors
-  can be measured separately.
 - Repository licence, to settle before going public (Ultralytics YOLO is AGPL-3.0).
 
 ## Git conventions
