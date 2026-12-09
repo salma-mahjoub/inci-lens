@@ -34,7 +34,8 @@ If time runs short, keep recognition and the synthetic data experiment, and drop
 
 - At least 300 usable hair products in Open Beauty Facts. Otherwise widen to all cosmetics; if that
   is still not enough, revisit the project.
-- Licence and quality of the detection dataset checked.
+- Licence and quality of the detection dataset checked. (Failed for the first dataset, see
+  Decisions.)
 
 ## Decisions
 
@@ -49,6 +50,13 @@ If time runs short, keep recognition and the synthetic data experiment, and drop
   hand (list box and checked text, so that detection and recognition errors can be measured
   separately), 20 reserves, 200 for validation, and the rest for end-to-end testing. Barcodes and
   photo addresses come from Open Beauty Facts (ODbL).
+- The detection dataset named in the first plan (Roboflow "Ingredients label") contains photos of
+  dishes, not labels, so it is not used. Detection is trained on the crop rectangles that Open Beauty
+  Facts contributors drew around ingredient lists on the original photos (1,736 boxes, products of
+  the evaluation sets excluded, about 20% rotated). A visual check of 16 rotated photos showed
+  well placed boxes, some of them loose.
+- Planned external detection test: the 180 images of the Roboflow "Ingredient Label" dataset
+  (CC BY 4.0, one class), to measure how detection transfers to other packages.
 
 ## Open decisions
 
