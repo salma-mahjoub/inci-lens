@@ -248,10 +248,17 @@ def main() -> None:
     rows = [r for r in rows if r.angle or not args.rotated_only]
     if args.download is not None:
         PHOTO_DIR.mkdir(parents=True, exist_ok=True)
-        for annotation in rows[: args.download]:
-            if download_image(annotation.url, PHOTO_DIR / annotation.file):
-                time.sleep(DELAY_SECONDS)
-        print(f"{min(args.download, len(rows))} photos in {PHOTO_DIR}")
+        selected = rows[: args.download]
+        failures = 0
+        for number, annotation in enumerate(selected, start=1):
+            try:
+                if download_image(annotation.url, PHOTO_DIR / annotation.file):
+                    time.sleep(DELAY_SECONDS)
+            except OSError as error:
+                failures += 1
+                print(f"failed {annotation.url}: {error}")
+            if number % 100 == 0 or number == len(selected):
+                print(f"{number}/{len(selected)} photos, {failures} failed")
     else:
         shown = [a for a in rows if (PHOTO_DIR / a.file).exists()][:16]
         print(f"{draw_preview(shown)} tiles written to {PREVIEW_PATH}")
