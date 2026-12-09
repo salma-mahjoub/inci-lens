@@ -35,13 +35,18 @@ class Candidate:
     text: str
 
 
-def image_url(code: str, lang: str, rev: int) -> str:
-    """Build the address of a full size ingredient photo."""
+def product_folder(code: str) -> str:
+    """Return the folder of a product's photos."""
     # Barcodes are padded to 13 digits, then split into 3/3/3/rest folders.
     folders = re.fullmatch(r"(\d{3})(\d{3})(\d{3})(\d+)", code.zfill(13))
     if folders is None:
         raise ValueError(f"Unexpected barcode: {code!r}")
-    return f"{BASE_URL}/{'/'.join(folders.groups())}/ingredients_{lang}.{rev}.full.jpg"
+    return f"{BASE_URL}/{'/'.join(folders.groups())}"
+
+
+def image_url(code: str, lang: str, rev: int) -> str:
+    """Build the address of a full size ingredient photo."""
+    return f"{product_folder(code)}/ingredients_{lang}.{rev}.full.jpg"
 
 
 def build_candidate(product: obf.Product, known_names: frozenset[str]) -> Candidate:

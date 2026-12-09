@@ -43,6 +43,10 @@ Data files are not versioned. Place them in `data/raw/`:
 | `beauty.parquet`          | [Open Food Facts product database](https://huggingface.co/datasets/openfoodfacts/product-database)  | ODbL         |
 | `inci_glossary_2025.mhtml`| [Decision (EU) 2025/1175](https://eur-lex.europa.eu/eli/dec_impl/2025/1175/oj/eng), saved as MHTML  | EU reuse     |
 
+For the detection boxes, also download the
+[Open Beauty Facts export](https://static.openbeautyfacts.org/data/openbeautyfacts-products.jsonl.gz)
+(ODbL) into `data/raw/openbeautyfacts-products.jsonl.gz`. Photos are under CC BY-SA.
+
 Then print the selection funnel:
 
 ```bash
