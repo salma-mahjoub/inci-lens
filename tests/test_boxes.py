@@ -84,3 +84,31 @@ def test_the_same_crop_selected_in_two_languages_gives_one_annotation() -> None:
 
     assert [(a.code, a.imgid) for a in annotations] == [("3600542000001", "2")]
     assert annotations[0].url.endswith("/360/054/200/0001/2.jpg")
+
+
+def test_both_layouts_of_the_export_give_the_same_annotation() -> None:
+    old = {
+        "code": "3600542000001",
+        "images": {"2": {"sizes": SIZES}, "ingredients_en": entry()},
+    }
+    new = {
+        "code": "3600542000001",
+        "images": {
+            "uploaded": {"2": {"sizes": SIZES}},
+            "selected": {"ingredients": {"en": {"imgid": "2", "generation": entry()}}},
+        },
+    }
+
+    assert product_annotations(old) == product_annotations(new) != []
+
+
+def test_a_photo_without_crop_gives_no_annotation_in_the_newer_layout() -> None:
+    product = {
+        "code": "3600542000001",
+        "images": {
+            "uploaded": {"2": {"sizes": SIZES}},
+            "selected": {"ingredients": {"en": {"imgid": "2", "rev": "3"}}},
+        },
+    }
+
+    assert product_annotations(product) == []

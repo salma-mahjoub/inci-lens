@@ -66,6 +66,19 @@ uv run python -m inci_lens.synthetic.generate --count 200
 The second command also writes `data/synthetic/preview.png`, a comparison of the two levels.
 Fonts are read from the system, so generation needs macOS fonts; the images are never versioned.
 
+## Hand-annotated test set
+
+80 photos of the frozen split are annotated by hand: a box around the ingredient list and the
+text as printed. This separates detection errors from reading errors.
+
+```bash
+uv run python -m inci_lens.annotation.prepare   # downloads the original photos
+uv run python -m inci_lens.annotation.server    # then open http://localhost:8765
+```
+
+Annotations are saved after every photo in `annotations/test_annotated_v1.json`; stop and resume
+at any time. Reserves replace the photos marked "Not a photo".
+
 ## Roadmap
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).

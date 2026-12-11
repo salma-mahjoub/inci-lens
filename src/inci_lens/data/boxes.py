@@ -11,6 +11,7 @@ import gzip
 import json
 import time
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
@@ -110,19 +111,38 @@ def parse_box(entry: dict, raw_sizes: dict) -> tuple[Box, int] | None:
     return to_original_frame(box, angle), angle % 360
 
 
+def ingredient_photos(product: dict) -> Iterator[tuple[str, dict, str, dict]]:
+    """Yield (language, crop, photo id, sizes of the original photo) of each selected list.
+
+    The export holds two layouts. In the older one, the crop sits in an "ingredients_xx" entry
+    next to the photos. In the newer one, crops are under images > selected > ingredients and
+    the original photos under images > uploaded. The crop is the same rectangle either way.
+    """
+    images = product.get("images") or {}
+    for key, entry in images.items():
+        if key.startswith(PHOTO_PREFIX) and isinstance(entry, dict):
+            imgid = str(entry.get("imgid"))
+            original = images.get(imgid)
+            sizes = original.get("sizes") if isinstance(original, dict) else None
+            yield key.removeprefix(PHOTO_PREFIX), entry, imgid, sizes or {}
+    selected, uploaded = images.get("selected"), images.get("uploaded")
+    if isinstance(selected, dict):
+        uploaded = uploaded if isinstance(uploaded, dict) else {}
+        for lang, entry in (selected.get("ingredients") or {}).items():
+            if not isinstance(entry, dict):
+                continue
+            imgid = str(entry.get("imgid"))
+            original = uploaded.get(imgid)
+            sizes = original.get("sizes") if isinstance(original, dict) else None
+            yield lang, entry.get("generation") or {}, imgid, sizes or {}
+
+
 def product_annotations(product: dict) -> list[Annotation]:
     """Return one annotation per distinct box of a product."""
-    images = product.get("images") or {}
     code = product["code"]
     found: list[Annotation] = []
-    for key, entry in images.items():
-        if not key.startswith(PHOTO_PREFIX) or not isinstance(entry, dict):
-            continue
-        imgid = str(entry.get("imgid"))
-        raw = images.get(imgid)
-        if not isinstance(raw, dict) or not isinstance(raw.get("sizes"), dict):
-            continue
-        parsed = parse_box(entry, raw["sizes"])
+    for _, crop, imgid, sizes in ingredient_photos(product):
+        parsed = parse_box(crop, sizes)
         if parsed is None:
             continue
         box, angle = parsed
