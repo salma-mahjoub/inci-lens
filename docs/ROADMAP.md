@@ -57,6 +57,12 @@ If time runs short, keep recognition and the synthetic data experiment, and drop
   well placed boxes, some of them loose.
 - Planned external detection test: the 180 images of the Roboflow "Ingredient Label" dataset
   (CC BY 4.0, one class), to measure how detection transfers to other packages.
+- Synthetic lines imitate real writing: items are drawn from the spellings found in real lists
+  (products of the evaluation sets excluded), plus 30% of rare names taken uniformly from the
+  glossary. A line is cut out of a whole list wrapped at a random width.
+- The two levels of the synthetic experiment share texts, fonts and sizes. "Simple" is black on
+  white; "realistic" adds colours, curvature, tilt, contrast loss, glare, blur, low resolution,
+  noise and JPEG compression. Known gaps: plain backgrounds, no neighbouring lines in the crop.
 
 ## Open decisions
 
