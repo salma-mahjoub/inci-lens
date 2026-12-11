@@ -6,6 +6,7 @@ EUR-Lex as a single-file web page (MHTML).
 
 import email
 import re
+from collections.abc import Collection
 from email import policy
 from html.parser import HTMLParser
 from pathlib import Path
@@ -86,11 +87,15 @@ def split_ingredients(text: str) -> list[str]:
     return [item for item in items if any(char.isalpha() for char in item)]
 
 
-def is_known(item: str, known_names: frozenset[str]) -> bool:
-    """Match an item as written, then through its synonyms, as in "Aqua / Water (Eau)"."""
+def _candidates(item: str) -> list[str]:
+    """Spellings to try for an item: as written, without parentheses, inside them, each synonym."""
     candidates = [item, PARENTHESES_PATTERN.sub(" ", item), *PARENTHESES_PATTERN.findall(item)]
-    candidates += [synonym for candidate in candidates for synonym in candidate.split("/")]
-    return any(normalize_name(candidate) in known_names for candidate in candidates)
+    return candidates + [synonym for candidate in candidates for synonym in candidate.split("/")]
+
+
+def is_known(item: str, known_names: Collection[str]) -> bool:
+    """Match an item as written, then through its synonyms, as in "Aqua / Water (Eau)"."""
+    return any(normalize_name(candidate) in known_names for candidate in _candidates(item))
 
 
 def known_ratio(text: str, known_names: frozenset[str]) -> float:

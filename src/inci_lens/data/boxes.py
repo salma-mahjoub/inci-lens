@@ -17,7 +17,7 @@ from pathlib import Path
 import cv2
 
 from inci_lens.data.images import DELAY_SECONDS, download_image, product_folder
-from inci_lens.data.splits import SPLIT_PATH
+from inci_lens.data.splits import frozen_codes
 
 DUMP_PATH = Path("data/raw/openbeautyfacts-products.jsonl.gz")
 PHOTO_DIR = Path("data/raw/detection")
@@ -146,11 +146,6 @@ def product_annotations(product: dict) -> list[Annotation]:
             )
         )
     return found
-
-
-def frozen_codes(path: Path = SPLIT_PATH) -> set[str]:
-    with path.open(newline="", encoding="utf-8") as file:
-        return {row["code"] for row in csv.DictReader(file)}
 
 
 def extract(dump: Path = DUMP_PATH, excluded: frozenset[str] = frozenset()) -> list[Annotation]:

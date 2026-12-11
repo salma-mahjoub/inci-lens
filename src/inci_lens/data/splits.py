@@ -51,6 +51,12 @@ def assign_splits(rows: list[dict], sizes: dict[str, int] = SIZES) -> list[dict]
     ]
 
 
+def frozen_codes(path: Path = SPLIT_PATH) -> set[str]:
+    """Barcodes of every product kept for validation or testing."""
+    with path.open(newline="", encoding="utf-8") as file:
+        return {row["code"] for row in csv.DictReader(file)}
+
+
 def main() -> None:
     if SPLIT_PATH.exists():
         raise SystemExit(f"{SPLIT_PATH} already exists: the sets are frozen.")

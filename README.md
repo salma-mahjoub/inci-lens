@@ -53,6 +53,19 @@ Then print the selection funnel:
 uv run python -m inci_lens.data.obf
 ```
 
+## Synthetic text lines
+
+Training lines for text recognition are generated at two levels of realism, with the same texts
+and typesetting at both levels:
+
+```bash
+uv run python -m inci_lens.synthetic.pool
+uv run python -m inci_lens.synthetic.generate --count 200
+```
+
+The second command also writes `data/synthetic/preview.png`, a comparison of the two levels.
+Fonts are read from the system, so generation needs macOS fonts; the images are never versioned.
+
 ## Roadmap
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
