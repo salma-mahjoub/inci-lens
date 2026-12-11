@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>inci-lens annotation</title>
+<style>
+  :root { color-scheme: light dark; --accent: #0a7d5a; --line: #8885; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; display: grid;
+         grid-template-columns: minmax(0, 1fr) 380px; height: 100vh; }
+  #stage { overflow: auto; padding: 12px; background: #7771; }
+  canvas { display: block; cursor: crosshair; max-width: none; border: 1px solid var(--line); }
+  aside { padding: 16px; overflow: auto; border-left: 1px solid var(--line); }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .muted { opacity: .7; font-size: 13px; }
+  progress { width: 100%; height: 10px; }
+  textarea { width: 100%; height: 190px; font: 14px/1.4 ui-monospace, monospace; padding: 8px; }
+  button { font: inherit; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line);
+           cursor: pointer; background: #8881; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+  .rules { font-size: 13px; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
+  .rules li { margin: 4px 0; }
+  #message { min-height: 20px; color: #c0392b; font-size: 13px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px;
+         background: #8882; }
+  .tag.done { background: #0a7d5a33; } .tag.skip { background: #c0392b33; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="canvas"></canvas></div>
+<aside>
+  <h1>inci-lens annotation</h1>
+  <div class="muted" id="progressText"></div>
+  <progress id="progress" max="1" value="0"></progress>
+  <p><b id="itemTitle"></b> <span class="tag" id="itemTag"></span></p>
+
+  <div class="rules">
+    <b>Rules</b>
+    <ol>
+      <li>Draw one box with the mouse around the whole ingredient list, including its heading
+        ("Ingredients"), and nothing else.</li>
+      <li>Fix the text so that it matches what is <b>printed</b>: same spelling, capitals and
+        punctuation, on one line. Join words split at the end of a line.</li>
+      <li>Screenshot, rendering or scan of a flat design? Click "Not a photo".</li>
+    </ol>
+  </div>
+
+  <p class="muted" style="margin-bottom: 4px">Text (pre-filled from Open Beauty Facts, may be wrong):</p>
+  <textarea id="text" spellcheck="false"></textarea>
+  <div id="message"></div>
+  <div class="row">
+    <button class="primary" id="save">Save and next (Ctrl+Enter)</button>
+    <button id="notPhoto">Not a photo</button>
+  </div>
+  <div class="row">
+    <button id="prev">&larr; Previous</button>
+    <button id="next">Next &rarr;</button>
+    <button id="clearBox">Clear box</button>
+    <a id="openFull" target="_blank" class="muted">open the photo to zoom</a>
+  </div>
+</aside>
+
+<script>
+const canvas = document.getElementById("canvas");
+const context = canvas.getContext("2d");
+const textArea = document.getElementById("text");
+const state = { items: [], annotations: {}, target: 80, index: 0, box: null, image: null, drag: null };
+
+const $ = (id) => document.getElementById(id);
+const doneCount = () => Object.values(state.annotations).filter((a) => a.status === "done").length;
+const current = () => state.items[state.index];
+
+async function load() {
+  const response = await fetch("/api/items");
+  Object.assign(state, await response.json());
+  goToFirstPending();
+}
+
+function goToFirstPending() {
+  const index = state.items.findIndex((item) => !state.annotations[item.code]);
+  show(index === -1 ? 0 : index);
+}
+
+function show(index) {
+  state.index = Math.max(0, Math.min(index, state.items.length - 1));
+  const item = current();
+  const saved = state.annotations[item.code];
+  state.box = saved && saved.box ? { ...saved.box } : null;
+  textArea.value = saved && saved.status === "done" ? saved.text : item.text;
+  $("message").textContent = "";
+  $("itemTitle").textContent = `Photo ${state.index + 1} of ${state.items.length} (${item.code}, ${item.split})`;
+  const tag = $("itemTag");
+  tag.textContent = saved ? (saved.status === "done" ? "done" : "not a photo") : "to do";
+  tag.className = "tag " + (saved ? (saved.status === "done" ? "done" : "skip") : "");
+  $("openFull").href = `/photo/${item.code}.jpg`;
+  updateProgress();
+  state.image = new Image();
+  state.image.onload = draw;
+  state.image.src = `/photo/${item.code}.jpg`;
+}
+
+function updateProgress() {
+  const done = doneCount();
+  $("progress").max = state.target;
+  $("progress").value = Math.min(done, state.target);
+  $("progressText").textContent = done >= state.target
+    ? `Finished: ${done} photos annotated. You can stop.`
+    : `${done} of ${state.target} photos annotated`;
+}
+
+function draw() {
+  const image = state.image;
+  const maxWidth = Math.min(image.naturalWidth, $("stage").clientWidth - 26);
+  const scale = maxWidth / image.naturalWidth;
+  canvas.width = Math.round(image.naturalWidth * scale);
+  canvas.height = Math.round(image.naturalHeight * scale);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  if (state.box) {
+    const { xmin, ymin, xmax, ymax } = state.box;
+    context.lineWidth = 3;
+    context.strokeStyle = "#e11";
+    context.strokeRect(xmin * canvas.width, ymin * canvas.height,
+                       (xmax - xmin) * canvas.width, (ymax - ymin) * canvas.height);
+  }
+}
+
+function point(event) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)),
+    y: Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)),
+  };
+}
+
+canvas.addEventListener("mousedown", (event) => { state.drag = point(event); $("message").textContent = ""; });
+canvas.addEventListener("mousemove", (event) => {
+  if (!state.drag) return;
+  const end = point(event);
+  state.box = {
+    xmin: Math.min(state.drag.x, end.x), ymin: Math.min(state.drag.y, end.y),
+    xmax: Math.max(state.drag.x, end.x), ymax: Math.max(state.drag.y, end.y),
+  };
+  draw();
+});
+window.addEventListener("mouseup", () => { state.drag = null; });
+
+async function submit(payload) {
+  const response = await fetch("/api/annotation", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+  });
+  const result = await response.json();
+  if (!response.ok) { $("message").textContent = result.error; return false; }
+  state.annotations = result.annotations;
+  return true;
+}
+
+function nextPending(from) {
+  const after = state.items.findIndex((item, i) => i > from && !state.annotations[item.code]);
+  return after === -1 ? state.items.findIndex((item) => !state.annotations[item.code]) : after;
+}
+
+$("save").onclick = async () => {
+  if (!state.box) { $("message").textContent = "Draw a box around the ingredient list first."; return; }
+  const saved = await submit({ code: current().code, status: "done", box: state.box, text: textArea.value });
+  if (saved) { const next = nextPending(state.index); show(next === -1 ? state.index : next); }
+};
+$("notPhoto").onclick = async () => {
+  if (await submit({ code: current().code, status: "not_a_photo" })) {
+    const next = nextPending(state.index); show(next === -1 ? state.index : next);
+  }
+};
+$("clearBox").onclick = () => { state.box = null; draw(); };
+$("prev").onclick = () => show(state.index - 1);
+$("next").onclick = () => show(state.index + 1);
+window.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") $("save").click();
+});
+window.addEventListener("resize", () => state.image && draw());
+load();
+</script>
+</body>
+</html>
