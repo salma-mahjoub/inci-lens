@@ -21,6 +21,11 @@ TRAIN_SHORT_SIDES = (480, 512, 544, 576, 608, 640)  # multi-scale training; the 
 CLASSES = 2  # background + ingredients
 
 
+def torch_device(device: str) -> str:
+    """Ultralytics names the first GPU "0"; PyTorch calls it "cuda"."""
+    return "cuda" if device.isdigit() else device
+
+
 def build_model(pretrained: bool = True, small: bool = False) -> torch.nn.Module:
     """Faster R-CNN with a ResNet-50 FPN backbone, or a light MobileNet one for quick checks."""
     options = {
