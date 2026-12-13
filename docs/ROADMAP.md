@@ -67,11 +67,28 @@ If time runs short, keep recognition and the synthetic data experiment, and drop
 ## Open decisions
 
 - Source of ingredient functions for the application (the glossary lists names only).
-- Repository licence, to settle before going public. Ultralytics YOLO is AGPL-3.0: serving it in
-  a public app means offering the app's source under the same licence. Plan: use Ultralytics for
-  the experiment, keep the detector behind an interface, and decide on the numbers. If torchvision
-  Faster R-CNN (BSD) is close, ship it and keep a permissive licence; if YOLO is clearly better,
-  ship it and publish the repository under AGPL-3.0.
+- Repository licence, to settle at the end of the project, when the repository goes public.
+  Ultralytics YOLO is AGPL-3.0: serving it in a public app means offering the app's source under
+  the same licence. Plan: keep the detector behind an interface. Validation favoured YOLO, but the
+  final test shows the two detectors about equal (see below), so nothing forces AGPL-3.0: the
+  torchvision Faster R-CNN (BSD) stays a serious option for a permissive licence. Decide at the
+  end, on speed, size and the other results.
+
+## Detection results (shared metrics, confidence 0.25)
+
+| Model        | Split                | mAP50 | mAP50-95 | Precision | Recall |
+|--------------|----------------------|-------|----------|-----------|--------|
+| YOLO26n      | validation (429)     | 0.879 | 0.586    | 0.822     | 0.835  |
+| Faster R-CNN | validation (429)     | 0.821 | 0.526    | 0.703     | 0.809  |
+| YOLO26n      | final test (80)      | 0.912 | 0.681    | 0.854     | 0.875  |
+| Faster R-CNN | final test (80)      | 0.916 | 0.669    | 0.779     | 0.925  |
+
+Faster R-CNN was trained once (20 epochs, no tuning). Validation boxes are contributor crops, some
+of them loose; test boxes were drawn by hand on upright photos, which explains the higher
+mAP50-95. The test set has only 80 boxes: one box is 1.25 points of precision or recall, so
+differences of a few points are noise. Reading: the detectors are comparable; YOLO is more precise
+(fewer false boxes), Faster R-CNN finds slightly more lists. Each model was scored once on the
+test set.
 
 ## Git conventions
 
