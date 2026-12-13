@@ -67,7 +67,11 @@ If time runs short, keep recognition and the synthetic data experiment, and drop
 ## Open decisions
 
 - Source of ingredient functions for the application (the glossary lists names only).
-- Repository licence, to settle before going public (Ultralytics YOLO is AGPL-3.0).
+- Repository licence, to settle before going public. Ultralytics YOLO is AGPL-3.0: serving it in
+  a public app means offering the app's source under the same licence. Plan: use Ultralytics for
+  the experiment, keep the detector behind an interface, and decide on the numbers. If torchvision
+  Faster R-CNN (BSD) is close, ship it and keep a permissive licence; if YOLO is clearly better,
+  ship it and publish the repository under AGPL-3.0.
 
 ## Git conventions
 

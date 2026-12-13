@@ -79,6 +79,18 @@ uv run python -m inci_lens.annotation.server    # then open http://localhost:876
 Annotations are saved after every photo in `annotations/test_annotated_v1.json`; stop and resume
 at any time. Reserves replace the photos marked "Not a photo".
 
+## Detection training
+
+```bash
+uv run python -m inci_lens.detection.dataset            # YOLO dataset, split by product
+uv run --extra train python -m inci_lens.detection.train --epochs 3 --fraction 0.1 --name smoke
+uv run python -m inci_lens.detection.pack               # zip for Colab (photos shrunk to 1280 px)
+```
+
+Quick checks run locally; the real run uses `notebooks/train_detection_colab.ipynb` on a T4 GPU.
+Every run writes `run_config.json` (arguments, library versions, seed, validation scores) next to
+its weights. Horizontal flips are off: mirrored text is not a real photo.
+
 ## Roadmap
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).

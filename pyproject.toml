@@ -12,6 +12,11 @@ dependencies = [
     "pyarrow>=26.0.1",
 ]
 
+[project.optional-dependencies]
+train = [
+    "ultralytics>=8.4.236",
+]
+
 [dependency-groups]
 dev = [
     "pre-commit",
