@@ -60,7 +60,7 @@ def build(
     counts = {"train": 0, "val": 0, "train_boxes": 0, "val_boxes": 0, "missing": 0}
     for file, boxes in sorted(group_by_photo(annotations).items()):
         source = (photo_dir / file).resolve()
-        if cv2.imread(str(source)) is None:
+        if not source.exists() or cv2.imread(str(source)) is None:
             counts["missing"] += 1
             continue
         split = split_of(boxes[0].code)
