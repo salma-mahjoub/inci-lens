@@ -175,3 +175,33 @@ def test_requests_for_a_foreign_host_name_are_refused(running_app) -> None:
 
     assert call(url + "/api/items", host="evil.example.com")[0] == 403
     assert call(url + "/api/annotation", done(), host="evil.example.com")[0] == 403
+
+
+def test_the_frozen_test_set_fills_up_with_reserves_in_draw_order() -> None:
+    from inci_lens.annotation.freeze import choose
+
+    items = [
+        {"code": "a", "split": "test_annotated", "rank": 1},
+        {"code": "b", "split": "test_annotated", "rank": 2},
+        {"code": "c", "split": "reserve", "rank": 9},
+        {"code": "d", "split": "reserve", "rank": 8},
+        {"code": "e", "split": "reserve", "rank": 10},
+    ]
+    annotations = {code: {"status": "done"} for code in "acde"}
+    annotations["b"] = {"status": "not_a_photo"}
+
+    rows = choose(items, annotations, target=3)
+
+    assert [(r["code"], r["role"]) for r in rows] == [
+        ("a", "test"),
+        ("d", "test"),
+        ("c", "test"),
+        ("e", "extra"),
+    ]
+
+
+def test_too_few_annotated_photos_is_an_error() -> None:
+    from inci_lens.annotation.freeze import choose
+
+    with pytest.raises(ValueError, match="needed"):
+        choose([{"code": "a", "split": "reserve", "rank": 1}], {"a": {"status": "done"}}, target=2)
