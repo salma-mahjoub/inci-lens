@@ -1,5 +1,8 @@
 """Read cosmetic ingredient lists from product photos."""
 
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 
-__version__ = version("inci-lens")
+try:
+    __version__ = version("inci-lens")
+except PackageNotFoundError:  # run from a source folder without installing, e.g. on Colab
+    __version__ = "0+unknown"
