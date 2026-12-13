@@ -15,11 +15,11 @@ import cv2
 
 from inci_lens.data.boxes import BOXES_PATH, PHOTO_DIR, Annotation, read_annotations
 from inci_lens.data.splits import frozen_codes
+from inci_lens.detection.config import write_dataset_yaml
 
 YOLO_DIR = Path("data/yolo")
 SALT = "inci-lens-detection-v1"
 VAL_SHARE = 0.15
-CLASS_NAMES = ["ingredients"]
 
 
 def split_of(code: str, val_share: float = VAL_SHARE) -> str:
@@ -73,11 +73,7 @@ def build(
         counts[f"{split}_boxes"] += len(boxes)
 
     output.mkdir(parents=True, exist_ok=True)
-    names = "\n".join(f"  {number}: {name}" for number, name in enumerate(CLASS_NAMES))
-    (output / "dataset.yaml").write_text(
-        f"path: {output.resolve()}\ntrain: images/train\nval: images/val\nnames:\n{names}\n",
-        encoding="utf-8",
-    )
+    write_dataset_yaml(output)
     return counts
 
 
