@@ -91,6 +91,19 @@ Quick checks run locally; the real run uses `notebooks/train_detection_colab.ipy
 Every run writes `run_config.json` (arguments, library versions, seed, validation scores) next to
 its weights. Horizontal flips are off: mirrored text is not a real photo.
 
+### Comparing detectors
+
+Both detectors are scored by the same code (`detection/metrics.py`: COCO-style mAP, precision
+and recall at confidence 0.25), never by each library's own numbers.
+
+```bash
+uv run --extra train python -m inci_lens.detection.train_rcnn   # Faster R-CNN (torchvision)
+uv run --extra train python -m inci_lens.detection.evaluate --model yolo --weights models/yolo/best.pt
+```
+
+The validation split is for choices. The 80 hand-annotated photos are scored once per finished
+model with `--split test --final`.
+
 ## Roadmap
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
