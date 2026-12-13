@@ -78,7 +78,9 @@ def rcnn_predictor(weights: Path, device: str, small: bool = False) -> Predictor
     import cv2
     import torch
 
-    from inci_lens.detection.rcnn import build_model, detect
+    from inci_lens.detection.rcnn import build_model, detect, torch_device
+
+    device = torch_device(device)
 
     model = build_model(pretrained=False, small=small)
     model.load_state_dict(torch.load(weights, map_location=device))

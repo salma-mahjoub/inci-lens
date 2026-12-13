@@ -9,7 +9,7 @@ pytest.importorskip("torchvision")
 
 from inci_lens.detection import train_rcnn  # noqa: E402
 from inci_lens.detection.evaluate import load_val, read_yolo_boxes  # noqa: E402
-from inci_lens.detection.rcnn import YoloFolderDataset  # noqa: E402
+from inci_lens.detection.rcnn import YoloFolderDataset, torch_device  # noqa: E402
 
 
 @pytest.fixture
@@ -64,3 +64,11 @@ def test_a_short_training_run_writes_weights_and_scores(
     assert (run / "weights" / "best.pt").exists()
     config = json.loads((run / "run_config.json").read_text())
     assert 0.0 <= config["val_scores"]["map50"] <= 1.0
+
+
+def test_the_ultralytics_gpu_name_is_translated_for_pytorch() -> None:
+    assert torch_device("0") == "cuda"
+    assert torch_device("cpu") == "cpu"
+    assert torch_device("mps") == "mps"
+    assert torch_device("cuda:1") == "cuda:1"
+    torch.empty(1, device=torch_device("cpu"))  # a name PyTorch accepts

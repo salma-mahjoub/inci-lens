@@ -17,7 +17,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from inci_lens.detection.metrics import ImageResult, evaluate
-from inci_lens.detection.rcnn import YoloFolderDataset, build_model, collate, detect
+from inci_lens.detection.rcnn import YoloFolderDataset, build_model, collate, detect, torch_device
 from inci_lens.detection.train import RUNS_DIR, pick_device
 
 WARMUP_STEPS = 200
@@ -69,8 +69,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     set_seed(args.seed)
-    device = args.device or pick_device(
-        torch.cuda.is_available(), torch.backends.mps.is_available()
+    device = torch_device(
+        args.device or pick_device(torch.cuda.is_available(), torch.backends.mps.is_available())
     )
     save_dir = RUNS_DIR / args.name
     (save_dir / "weights").mkdir(parents=True, exist_ok=True)
@@ -96,7 +96,7 @@ def main(argv: list[str] | None = None) -> None:
     scheduler = torch.optim.lr_scheduler.LambdaLR(
         optimizer, lambda step: learning_rate_factor(step, total_steps)
     )
-    scaler = torch.amp.GradScaler(enabled=device == "0" or device.startswith("cuda"))
+    scaler = torch.amp.GradScaler(enabled=device.startswith("cuda"))
     use_cuda = scaler.is_enabled()
 
     history, best = [], -1.0
