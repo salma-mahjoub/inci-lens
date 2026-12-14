@@ -1,9 +1,11 @@
 """Reference score: RapidOCR (PaddleOCR models) reading the hand-drawn boxes of the test photos.
 
-    uv run --extra ocr python -m inci_lens.reading.baseline --final
+    uv run --extra ocr python -m inci_lens.reading.baseline --split dev
+    uv run --extra ocr python -m inci_lens.reading.baseline --split test --final
 
-The boxes are the true ones, so the score measures reading only, not the detector. The 80 test
-photos are scored once per finished reader: it needs --final.
+The boxes are the true ones, so the score measures reading only, not the detector. The "dev" split
+is the 14 spare annotated photos, free to use while trying ideas. The 80 test photos are scored
+once per finished reader: they need --final.
 """
 
 import argparse
@@ -19,7 +21,7 @@ from inci_lens.annotation.prepare import ANNOTATION_DIR
 from inci_lens.annotation.store import ANNOTATIONS_PATH
 from inci_lens.reading.metrics import error_counts, rates
 
-OUTPUT_PATH = Path("runs/reading/rapidocr_test.json")
+ROLES = {"test": "test", "dev": "extra"}  # split name -> role in the frozen file
 
 
 def crop(photo: np.ndarray, box: dict) -> np.ndarray:
@@ -47,17 +49,18 @@ def read_crop(engine, image: np.ndarray) -> str:
     return reading_order(np.asarray(result.boxes), list(result.txts))
 
 
-def test_codes(frozen: Path = FROZEN_PATH) -> list[str]:
+def split_codes(split: str, frozen: Path = FROZEN_PATH) -> list[str]:
     with frozen.open(newline="", encoding="utf-8") as file:
-        return [row["code"] for row in csv.DictReader(file) if row["role"] == "test"]
+        return [row["code"] for row in csv.DictReader(file) if row["role"] == ROLES[split]]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--split", choices=list(ROLES), default="dev")
     parser.add_argument("--final", action="store_true", help="required to score the test set")
-    parser.add_argument("--output", type=Path, default=OUTPUT_PATH)
+    parser.add_argument("--output", type=Path, help="default: runs/reading/rapidocr_<split>.json")
     args = parser.parse_args()
-    if not args.final:
+    if args.split == "test" and not args.final:
         raise SystemExit("The test set is scored once per finished reader: add --final.")
 
     from rapidocr import RapidOCR
@@ -65,18 +68,20 @@ def main() -> None:
     engine = RapidOCR()
     done = json.loads(ANNOTATIONS_PATH.read_text(encoding="utf-8"))
     items = []
-    for code in test_codes():
+    for code in split_codes(args.split):
         photo = cv2.imread(str(ANNOTATION_DIR / "photos" / f"{code}.jpg"))
         read = read_crop(engine, crop(photo, done[code]["box"]))
         counts = error_counts(done[code]["text"], read)
         items.append({"code": code, "read": read, "truth": done[code]["text"], **counts})
 
+    output = args.output or Path(f"runs/reading/rapidocr_{args.split}.json")
     scores = rates(items)
-    scores.update(reader="rapidocr", photos=len(items), empty=sum(not i["read"] for i in items))
+    empty = sum(not item["read"] for item in items)
+    scores.update(reader="rapidocr", split=args.split, photos=len(items), empty=empty)
     print(json.dumps(scores, indent=1))
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps({"scores": scores, "items": items}, indent=1))
-    print(f"written to {args.output}")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps({"scores": scores, "items": items}, indent=1))
+    print(f"written to {output}")
 
 
 if __name__ == "__main__":

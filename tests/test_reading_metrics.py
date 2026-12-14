@@ -38,3 +38,12 @@ def test_reading_order_top_to_bottom_then_left_to_right():
     boxes = np.array([box(50, 0), box(0, 20), box(0, 0)], float)
     assert reading_order(boxes, ["b", "c", "a"]) == "a b c"
     assert reading_order(np.empty((0, 4, 2)), []) == ""
+
+
+def test_split_codes_use_the_frozen_roles(tmp_path):
+    from inci_lens.reading.baseline import split_codes
+
+    frozen = tmp_path / "frozen.csv"
+    frozen.write_text("code,role,origin,rank\n1,test,a,1\n2,extra,b,2\n3,test,a,3\n")
+    assert split_codes("test", frozen) == ["1", "3"]
+    assert split_codes("dev", frozen) == ["2"]
