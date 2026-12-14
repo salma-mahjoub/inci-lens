@@ -32,6 +32,13 @@ def crop(photo: np.ndarray, box: dict) -> np.ndarray:
     return photo[top:bottom, left:right]
 
 
+def upscale(image: np.ndarray, factor: float) -> np.ndarray:
+    """Enlarge a crop (cubic interpolation) so that small letters cover more pixels."""
+    if factor == 1:
+        return image
+    return cv2.resize(image, None, fx=factor, fy=factor, interpolation=cv2.INTER_CUBIC)
+
+
 def reading_order(boxes: np.ndarray, texts: list[str]) -> str:
     """Join the detected lines from top to bottom (then left to right) into one text."""
     if len(texts) == 0:
@@ -57,8 +64,13 @@ def split_codes(split: str, frozen: Path = FROZEN_PATH) -> list[str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--split", choices=list(ROLES), default="dev")
+    parser.add_argument("--scale", type=float, default=1.0, help="enlarge each crop first")
     parser.add_argument("--final", action="store_true", help="required to score the test set")
-    parser.add_argument("--output", type=Path, help="default: runs/reading/rapidocr_<split>.json")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        help="default: runs/reading/rapidocr_<split>_x<scale>.json",
+    )
     args = parser.parse_args()
     if args.split == "test" and not args.final:
         raise SystemExit("The test set is scored once per finished reader: add --final.")
@@ -70,14 +82,15 @@ def main() -> None:
     items = []
     for code in split_codes(args.split):
         photo = cv2.imread(str(ANNOTATION_DIR / "photos" / f"{code}.jpg"))
-        read = read_crop(engine, crop(photo, done[code]["box"]))
+        read = read_crop(engine, upscale(crop(photo, done[code]["box"]), args.scale))
         counts = error_counts(done[code]["text"], read)
         items.append({"code": code, "read": read, "truth": done[code]["text"], **counts})
 
-    output = args.output or Path(f"runs/reading/rapidocr_{args.split}.json")
+    output = args.output or Path(f"runs/reading/rapidocr_{args.split}_x{args.scale:g}.json")
     scores = rates(items)
     empty = sum(not item["read"] for item in items)
-    scores.update(reader="rapidocr", split=args.split, photos=len(items), empty=empty)
+    scores.update(reader="rapidocr", split=args.split, scale=args.scale)
+    scores.update(photos=len(items), empty=empty)
     print(json.dumps(scores, indent=1))
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps({"scores": scores, "items": items}, indent=1))
