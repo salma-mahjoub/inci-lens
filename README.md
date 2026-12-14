@@ -104,6 +104,25 @@ uv run --extra train python -m inci_lens.detection.evaluate --model yolo --weigh
 The validation split is for choices. The 80 hand-annotated photos are scored once per finished
 model with `--split test --final`.
 
+### Reading baseline
+
+Reference score for the reading step: [RapidOCR](https://github.com/RapidAI/RapidOCR) (PaddleOCR
+models, run with ONNX) reads the 80 test photos cropped with the boxes drawn by hand, so the score
+measures reading only. The result is compared with the checked text (case and spacing ignored).
+
+```bash
+uv run --extra ocr python -m inci_lens.reading.baseline --final
+```
+
+| Reader   | CER   | WER   | Photos with no text found |
+|----------|-------|-------|---------------------------|
+| RapidOCR | 0.452 | 0.618 | 3 of 80                   |
+
+The mean hides two groups: 18 photos are read almost right (CER under 0.10), while 20 are mostly
+failed (CER of 0.80 or more), often small, low-resolution or rotated crops, with nothing or a few
+words read. The own readers (CRNN, TrOCR) are compared against this score, and the synthetic data
+experiment checks whether realistic lines help on the failing group.
+
 ## Roadmap
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
