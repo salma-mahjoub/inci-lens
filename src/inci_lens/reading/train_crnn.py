@@ -36,6 +36,12 @@ def split_indices(size: int, holdout: float = HOLDOUT) -> tuple[list[int], list[
     return list(range(cut)), list(range(cut, size))
 
 
+def without_seen_texts(rows: list[dict], train_ids: list[int], val_ids: list[int]) -> list[int]:
+    """Drop from training the lines whose text is also in validation (texts can repeat)."""
+    held_out = {rows[i]["text"] for i in val_ids}
+    return [i for i in train_ids if rows[i]["text"] not in held_out]
+
+
 def validate(model, loader, device: str) -> dict[str, float]:
     counts = []
     for images, widths, targets, lengths in loader:
@@ -54,6 +60,7 @@ def train(args: argparse.Namespace) -> dict:
     device = args.device or pick_device()
     data = LinesDataset(args.data, limit=args.limit)
     train_ids, val_ids = split_indices(len(data))
+    train_ids = without_seen_texts(data.rows, train_ids, val_ids)
     train_loader = DataLoader(
         Subset(data, train_ids),
         args.batch,

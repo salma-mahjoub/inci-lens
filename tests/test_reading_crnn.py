@@ -7,7 +7,7 @@ torch = pytest.importorskip("torch")
 from inci_lens.reading.crnn import CRNN, ctc_loss, output_lengths, read  # noqa: E402
 from inci_lens.reading.dataset import LinesDataset, collate  # noqa: E402
 from inci_lens.reading.lines import ALPHABET  # noqa: E402
-from inci_lens.reading.train_crnn import split_indices, validate  # noqa: E402
+from inci_lens.reading.train_crnn import split_indices, validate, without_seen_texts  # noqa: E402
 
 
 def test_output_shape_and_lengths():
@@ -52,3 +52,8 @@ def test_model_learns_a_few_lines(tmp_path):
     assert loss.item() < first / 5
     assert validate(model, [batch], "cpu")["cer"] < 0.4
     assert read(model, images, widths)[0] != ""
+
+
+def test_texts_of_validation_are_removed_from_training():
+    rows = [{"text": t} for t in ["a", "b", "a", "c"]]
+    assert without_seen_texts(rows, [0, 1, 2], [3, 0]) == [1]
