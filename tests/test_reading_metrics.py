@@ -55,3 +55,32 @@ def test_upscale_multiplies_both_sides():
     image = np.zeros((10, 20, 3), np.uint8)
     assert upscale(image, 1) is image
     assert upscale(image, 2).shape[:2] == (20, 40)
+
+
+def _striped(angle: float) -> np.ndarray:
+    """White page with thick black horizontal lines, turned by `angle` degrees."""
+    import cv2
+
+    page = np.full((200, 300, 3), 255, np.uint8)
+    for y in range(30, 180, 25):
+        page[y : y + 6, 20:280] = 0
+    height, width = page.shape[:2]
+    matrix = cv2.getRotationMatrix2D((width / 2, height / 2), angle, 1.0)
+    return cv2.warpAffine(page, matrix, (width, height), borderValue=(255, 255, 255))
+
+
+def test_skew_angle_finds_the_tilt():
+    from inci_lens.reading.baseline import skew_angle
+
+    assert abs(skew_angle(_striped(0))) <= 1
+    # A page turned by +10 degrees must be turned back by about -10.
+    assert abs(skew_angle(_striped(10)) + 10) <= 1.5
+    assert abs(skew_angle(_striped(-7)) - 7) <= 1.5
+
+
+def test_deskew_keeps_the_content():
+    from inci_lens.reading.baseline import deskew, rotate
+
+    image = _striped(0)
+    assert deskew(image).shape[0] >= image.shape[0] - 2
+    assert rotate(image, 90).shape[:2] == (300, 200)
