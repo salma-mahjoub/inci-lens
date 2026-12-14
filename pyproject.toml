@@ -16,6 +16,10 @@ dependencies = [
 train = [
     "ultralytics>=8.4.236",
 ]
+ocr = [
+    "onnxruntime>=1.32.0",
+    "rapidocr>=3",
+]
 
 [dependency-groups]
 dev = [
