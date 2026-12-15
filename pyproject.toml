@@ -38,6 +38,8 @@ packages = ["src/inci_lens"]
 [tool.ruff]
 line-length = 100
 src = ["src", "tests"]
+# Colab and Kaggle notebooks are run scripts full of shell commands, not library code.
+extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "PTH", "RUF"]
