@@ -10,6 +10,7 @@ the training ones). The real test is the reading of real photos, scored elsewher
 import argparse
 import json
 import random
+import time
 from pathlib import Path
 
 import torch
@@ -83,8 +84,8 @@ def train(args: argparse.Namespace) -> dict:
     best, history = None, []
     for epoch in range(1, args.epochs + 1):
         model.train()
-        total = 0.0
-        for images, widths, targets, lengths in train_loader:
+        total, started = 0.0, time.time()
+        for step, (images, widths, targets, lengths) in enumerate(train_loader, start=1):
             loss = ctc_loss(model(images.to(device)), targets, widths, lengths)
             optimizer.zero_grad()
             loss.backward()
@@ -92,9 +93,16 @@ def train(args: argparse.Namespace) -> dict:
             optimizer.step()
             scheduler.step()
             total += loss.item()
+            if step % 50 == 0:  # a sign of life: an epoch can take several minutes
+                elapsed = time.time() - started
+                print(
+                    f"  epoch {epoch} step {step}/{len(train_loader)} loss {loss.item():.3f} "
+                    f"({elapsed:.0f}s)",
+                    flush=True,
+                )
         scores = validate(model, val_loader, device)
         history.append({"epoch": epoch, "loss": total / len(train_loader), **scores})
-        print(history[-1])
+        print(history[-1], flush=True)
         if best is None or scores["cer"] < best["cer"]:
             best = {"epoch": epoch, **scores}
             torch.save(model.state_dict(), output / "best.pt")
