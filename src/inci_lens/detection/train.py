@@ -36,6 +36,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--device", default=None, help="0, mps or cpu; default: best available")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--name", default="yolo-baseline")
+    parser.add_argument(
+        "--class-name", default=None, help="single class name (default: ingredients)"
+    )
+    parser.add_argument("--track", action="store_true", help="log the run in MLflow")
     return parser.parse_args(argv)
 
 
@@ -49,7 +53,7 @@ def main(argv: list[str] | None = None) -> None:
     device = args.device or pick_device(
         torch.cuda.is_available(), torch.backends.mps.is_available()
     )
-    data = write_dataset_yaml(args.data_dir)
+    data = write_dataset_yaml(args.data_dir, [args.class_name] if args.class_name else None)
     model = YOLO(args.weights)
     model.train(
         data=str(data),
@@ -82,6 +86,10 @@ def main(argv: list[str] | None = None) -> None:
         "val_scores": scores,
     }
     (save_dir / "run_config.json").write_text(json.dumps(config, indent=1), encoding="utf-8")
+    if args.track:
+        from inci_lens.tracking import log_detection
+
+        log_detection(args.name, config, save_dir / "run_config.json")
     print(json.dumps(scores, indent=1))
     print(f"weights and config in {save_dir}")
 

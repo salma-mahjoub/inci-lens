@@ -126,6 +126,10 @@ def train(args: argparse.Namespace) -> dict:
             reader.save(output / "best")
     config = {**{k: str(v) for k, v in vars(args).items()}, "best": best, "history": history}
     (output / "run_config.json").write_text(json.dumps(config, indent=1))
+    if args.track:
+        from inci_lens.tracking import log_training
+
+        log_training(args.name, config, output / "run_config.json")
     return best
 
 
@@ -142,6 +146,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--device", help="cpu or cuda (default: cuda if available, else cpu)")
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--track", action="store_true", help="log the run in MLflow")
     return parser.parse_args(argv)
 
 
