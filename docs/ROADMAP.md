@@ -100,7 +100,9 @@ test set.
 
 The CRNNs read lines found by the RapidOCR detector. On the 14 spare photos, CRNN `simple` scores
 CER 0.99, so synthetic realism is the factor that matters; `hard` vs `realistic` is within noise.
-Next lever: line detection (readers fail on the same photos), then TrOCR.
+TrOCR (fine-tuned on `hard` lines, synthetic CER 0.037) reaches CER 0.465 / WER 0.749 on the 14
+spare photos (permissive detector), the same as the CRNN (0.468): not scored on the test set.
+Next lever: a trained line detector (the readers fail on the same photos).
 
 ## Git conventions
 
