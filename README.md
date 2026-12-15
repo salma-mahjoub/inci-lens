@@ -174,12 +174,35 @@ Line detection was tried on the 14 spare photos only (CRNN `hard`, CER):
 | RapidOCR detector, default thresholds                     | 0.533 | 1     |
 | RapidOCR detector, `--permissive` (low thresholds, large) | 0.468 | 0     |
 | Ink profile (`reading.segment`, `--lines profile`)        | 1.096 | 0     |
+| Own YOLO line detector, conf 0.25 / iou 0.7 (`--lines yolo`) | 0.554 | 0  |
+| Own YOLO line detector, conf 0.4 / iou 0.3                | 0.497 | 0     |
 
 Low thresholds help (the default detector finds 1 or 2 boxes in a dense paragraph, the permissive
 one 5 to 10), but the ink profile fails: on curved, tilted labels with a textured background the
 row profile is too blurred to give the line spacing, and each band holds two lines. A trained line
 detector is the next option. On the test set (second final pass, `--permissive`, each model scored once more) the CRNN trained
 on `hard` reaches CER 0.412, below RapidOCR (0.452), but its WER (0.739) stays above (0.618).
+
+### Own text-line detector (negative result so far)
+
+`yolo26n-obb` was trained for 40 epochs on 2,700 synthetic paragraphs (`notebooks/train_lines_kaggle.ipynb`,
+`models/line-yolo`). On the synthetic validation paragraphs it is nearly perfect (mAP50 0.990,
+mAP50-95 0.832, precision 0.998, recall 0.999), but on the 14 spare photos it is worse than the
+RapidOCR detector with low thresholds (CER 0.468 with the CRNN `hard`):
+
+| Reader (YOLO lines, conf 0.25, iou 0.7) | CER   | WER   |
+|-----------------------------------------|-------|-------|
+| CRNN `realistic`                        | 0.599 | 1.314 |
+| CRNN `hard`                             | 0.554 | 1.167 |
+| TrOCR `hard`                            | 0.526 | 0.924 |
+
+Looking at the boxes: on real photos the rectangles overlap each other and straddle two text
+lines, and their angle is sometimes wrong on strongly tilted or curved labels (a WER above 1 means
+many inserted words). Raising the confidence to 0.4 and lowering the duplicate threshold to 0.3
+helps (CER 0.497 with the CRNN `hard`) but does not catch up. The synthetic paragraphs are too
+unlike the real photos in angle, curvature and font width: a good synthetic score says little
+about real photos, which is the point of the research question. The settings were tried on the 14
+spare photos only; the test set was not scored with this detector.
 
 ### Fine-tuned TrOCR
 

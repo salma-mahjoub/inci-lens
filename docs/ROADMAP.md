@@ -102,7 +102,11 @@ The CRNNs read lines found by the RapidOCR detector. On the 14 spare photos, CRN
 CER 0.99, so synthetic realism is the factor that matters; `hard` vs `realistic` is within noise.
 TrOCR (fine-tuned on `hard` lines, synthetic CER 0.037) reaches CER 0.465 / WER 0.749 on the 14
 spare photos (permissive detector), the same as the CRNN (0.468): not scored on the test set.
-Next lever: a trained line detector (the readers fail on the same photos).
+A YOLO oriented-box line detector trained on synthetic paragraphs (mAP50 0.990 on synthetic
+validation) does not beat the permissive RapidOCR detector on the 14 spare photos (CER 0.497 to
+0.554 against 0.468 with the CRNN `hard`): the synthetic paragraphs do not look enough like real
+labels (angle, curvature). Next options: stronger geometry in the paragraphs, or boxes from the
+real photos (RapidOCR boxes kept as pseudo-labels) mixed into the training.
 
 ## Git conventions
 

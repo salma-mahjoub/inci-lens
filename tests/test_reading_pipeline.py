@@ -107,13 +107,13 @@ def test_the_yolo_detector_gives_straightened_lines() -> None:
         np.array([[10, 60], [210, 60], [210, 80], [10, 80]]),
         np.array([[10, 10], [210, 10], [210, 30], [10, 30]]),
     ]
-    detector = pipeline.YoloLines(FakeYolo(lines), conf=0.4, imgsz=640)
+    detector = pipeline.YoloLines(FakeYolo(lines), conf=0.4, imgsz=640, iou=0.3)
 
     boxes, pictures = pipeline.detect_lines(detector, image)
 
     assert boxes.shape == (2, 4, 2)
     assert [picture.shape[:2] for picture in pictures] == [(20, 200), (20, 200)]
-    assert detector.model.calls[0] == {"conf": 0.4, "imgsz": 640, "verbose": False}
+    assert detector.model.calls[0] == {"conf": 0.4, "iou": 0.3, "imgsz": 640, "verbose": False}
 
 
 def test_the_yolo_detector_finding_nothing_gives_no_lines() -> None:

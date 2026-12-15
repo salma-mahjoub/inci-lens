@@ -65,17 +65,19 @@ def order_corners(quad: np.ndarray) -> np.ndarray:
 class YoloLines:
     """Our text-line detector: a YOLO oriented-box model trained on synthetic paragraphs."""
 
-    def __init__(self, model, conf: float = 0.25, imgsz: int = 960) -> None:
-        self.model, self.conf, self.imgsz = model, conf, imgsz
+    def __init__(self, model, conf: float = 0.25, imgsz: int = 960, iou: float = 0.7) -> None:
+        self.model, self.conf, self.imgsz, self.iou = model, conf, imgsz, iou
 
     @classmethod
-    def load(cls, weights: Path, conf: float = 0.25, imgsz: int = 960) -> "YoloLines":
+    def load(
+        cls, weights: Path, conf: float = 0.25, imgsz: int = 960, iou: float = 0.7
+    ) -> "YoloLines":
         from ultralytics import YOLO
 
-        return cls(YOLO(str(weights)), conf, imgsz)
+        return cls(YOLO(str(weights)), conf, imgsz, iou)
 
     def corners(self, image: np.ndarray) -> np.ndarray:
-        result = self.model(image, conf=self.conf, imgsz=self.imgsz, verbose=False)[0]
+        result = self.model(image, conf=self.conf, iou=self.iou, imgsz=self.imgsz, verbose=False)[0]
         if result.obb is None or len(result.obb) == 0:
             return np.zeros((0, 4, 2), np.float32)
         return np.stack([order_corners(q) for q in result.obb.xyxyxyxy.cpu().numpy()])
@@ -152,6 +154,9 @@ def main() -> None:
     parser.add_argument("--detector", type=Path, help="weights of the YOLO line detector (best.pt)")
     parser.add_argument("--conf", type=float, default=0.25, help="YOLO confidence threshold")
     parser.add_argument(
+        "--iou", type=float, default=0.7, help="YOLO overlap above which a box is a duplicate"
+    )
+    parser.add_argument(
         "--permissive",
         action="store_true",
         help="RapidOCR detector with low thresholds and large input: finds more lines",
@@ -167,7 +172,7 @@ def main() -> None:
     if args.lines == "yolo":
         if not args.detector:
             raise SystemExit("--lines yolo needs --detector <weights>.")
-        engine = YoloLines.load(args.detector, args.conf)
+        engine = YoloLines.load(args.detector, args.conf, iou=args.iou)
     elif args.lines == "detector":
         from rapidocr import RapidOCR
 
@@ -187,7 +192,7 @@ def main() -> None:
     reader = args.model.parent.name if args.model.name == "best" else args.model.name
     scores.update(reader=reader, split=args.split, lines=args.lines, permissive=args.permissive)
     if args.lines == "yolo":
-        scores.update(detector=args.detector.parent.parent.name, conf=args.conf)
+        scores.update(detector=args.detector.parent.name, conf=args.conf, iou=args.iou)
     scores.update(photos=len(items))
     scores.update(empty=sum(not item["read"] for item in items))
     print(json.dumps(scores, indent=1))
