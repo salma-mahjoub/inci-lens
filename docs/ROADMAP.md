@@ -90,6 +90,18 @@ differences of a few points are noise. Reading: the detectors are comparable; YO
 (fewer false boxes), Faster R-CNN finds slightly more lists. Each model was scored once on the
 test set.
 
+## Reading results (final test, 80 photos, each model scored once)
+
+| Reader                       | CER   | WER   |
+|------------------------------|-------|-------|
+| RapidOCR (own line detector) | 0.452 | 0.618 |
+| CRNN, `realistic` lines      | 0.487 | 0.771 |
+| CRNN, `hard` lines           | 0.470 | 0.714 |
+
+The CRNNs read lines found by the RapidOCR detector. On the 14 spare photos, CRNN `simple` scores
+CER 0.99, so synthetic realism is the factor that matters; `hard` vs `realistic` is within noise.
+Next lever: line detection (readers fail on the same photos), then TrOCR.
+
 ## Git conventions
 
 - One branch per task (`feat/...`, `data/...`, `docs/...`), merged into `main` through a pull request.

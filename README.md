@@ -55,15 +55,16 @@ uv run python -m inci_lens.data.obf
 
 ## Synthetic text lines
 
-Training lines for text recognition are generated at two levels of realism, with the same texts
-and typesetting at both levels:
+Training lines for text recognition are generated at three levels of realism (`simple`,
+`realistic`, `hard`), with the same texts and typesetting at every level. `hard` adds stronger
+curvature, tilt, perspective, smaller text and slivers of neighbouring lines:
 
 ```bash
 uv run python -m inci_lens.synthetic.pool
 uv run python -m inci_lens.synthetic.generate --count 200
 ```
 
-The second command also writes `data/synthetic/preview.png`, a comparison of the two levels.
+The second command also writes `data/synthetic/preview.png`, a comparison of the levels.
 Fonts are read from the system, so generation needs macOS fonts; the images are never versioned.
 
 ## Hand-annotated test set
@@ -126,8 +127,8 @@ experiment checks whether realistic lines help on the failing group.
 ### Training the line readers
 
 A small CRNN (convolutions, then a bidirectional LSTM, trained with the CTC loss) reads one text
-line at a time. It is trained twice on the same texts, once on `simple` lines and once on
-`realistic` ones, to measure what the realistic degradation brings.
+line at a time. It is trained three times on the same texts (30,000 lines, 20 epochs, same seed),
+on `simple`, `realistic` and `hard` lines, to measure what the realistic degradation brings.
 
 ```bash
 uv run python -m inci_lens.synthetic.generate --count 30000 --output data/synthetic_train
@@ -135,8 +136,34 @@ uv run python -m inci_lens.reading.pack      # data/lines_colab.zip, grey lines 
 ```
 
 Upload the archive to Google Drive (`MyDrive/inci-lens/`) and run
-`notebooks/train_reading_colab.ipynb`. A quick local check: `uv run --extra train python -m
+`notebooks/train_reading_colab.ipynb`, or upload `pack --levels hard --output data/lines_hard.zip`
+as a Kaggle dataset and run `notebooks/train_reading_kaggle.ipynb` (free T4 GPU). A quick local check: `uv run --extra train python -m
 inci_lens.reading.train_crnn --data data/synthetic/realistic --epochs 5 --name smoke`.
+
+### Reading real photos with the own readers
+
+`inci_lens.reading.pipeline` cuts the same hand-drawn box as the baseline, finds the text lines with
+the RapidOCR detector (detection only), straightens each line, reads it with the CRNN and joins the
+lines from top to bottom. The three readers share the same line detector.
+
+```bash
+uv run --extra ocr python -m inci_lens.reading.pipeline --model models/crnn-hard --split dev
+```
+
+Final test (80 photos, each model scored once):
+
+| Reader                     | CER   | WER   | Empty | CER < 0.10 | CER >= 0.80 |
+|----------------------------|-------|-------|-------|------------|-------------|
+| RapidOCR (own detector)    | 0.452 | 0.618 | 3     | 18         | 20          |
+| CRNN trained on `realistic`| 0.487 | 0.771 | 2     | 11         | 25          |
+| CRNN trained on `hard`     | 0.470 | 0.714 | 2     | 12         | 24          |
+
+On the 14 spare photos the CRNN trained on `simple` lines reads almost nothing (CER 0.99) although
+its synthetic validation CER is 1.3%: it never saw a degraded line. The realism of the synthetic
+lines is what lets the reader work on real photos (`realistic` 0.553, `hard` 0.533 on those 14).
+Between `realistic` and `hard` the gap on the test set (0.017 CER) is within noise. No CRNN beats
+RapidOCR. The scores of all readers are close photo by photo: when the detector finds few lines,
+nobody can read the rest, so line detection is the main limit, not the reader.
 
 ## Roadmap
 
