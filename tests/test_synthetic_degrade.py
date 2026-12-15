@@ -58,3 +58,17 @@ def test_bend_moves_the_text_and_keeps_its_ink() -> None:
 
     assert not np.array_equal(bent, text_like())
     assert abs(float(bent.mean()) - float(text_like().mean())) < 10
+
+
+def test_hard_pipeline_keeps_the_shape_and_changes_the_picture():
+    import random
+
+    import numpy as np
+
+    from inci_lens.synthetic.degrade import HARD_PIPELINE, degrade
+
+    image = np.full((40, 300, 3), 255, np.uint8)
+    image[15:25, 20:280] = 0
+    out = degrade(image, random.Random(1), HARD_PIPELINE)
+    assert out.shape == image.shape and out.dtype == np.uint8
+    assert not np.array_equal(out, image)
