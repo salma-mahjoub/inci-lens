@@ -165,6 +165,19 @@ Between `realistic` and `hard` the gap on the test set (0.017 CER) is within noi
 RapidOCR. The scores of all readers are close photo by photo: when the detector finds few lines,
 nobody can read the rest, so line detection is the main limit, not the reader.
 
+Line detection was tried on the 14 spare photos only (CRNN `hard`, CER):
+
+| Line cutting                                              | CER   | Empty |
+|-----------------------------------------------------------|-------|-------|
+| RapidOCR detector, default thresholds                     | 0.533 | 1     |
+| RapidOCR detector, `--permissive` (low thresholds, large) | 0.468 | 0     |
+| Ink profile (`reading.segment`, `--lines profile`)        | 1.096 | 0     |
+
+Low thresholds help (the default detector finds 1 or 2 boxes in a dense paragraph, the permissive
+one 5 to 10), but the ink profile fails: on curved, tilted labels with a textured background the
+row profile is too blurred to give the line spacing, and each band holds two lines. A trained line
+detector is the next option. The test set was not rescored with `--permissive`.
+
 ## Roadmap
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).

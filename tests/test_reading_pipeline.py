@@ -1,3 +1,4 @@
+import cv2
 import numpy as np
 import pytest
 
@@ -41,3 +42,10 @@ def test_read_box_reads_every_line():
         [[[5, 40], [100, 40], [100, 60], [5, 60]], [[5, 5], [100, 5], [100, 25], [5, 25]]]
     )
     assert isinstance(read_box(CRNN(), FakeDetector(boxes), image), str)
+
+
+def test_read_box_with_the_ink_profile_needs_no_detector():
+    image = np.full((90, 200, 3), 255, np.uint8)
+    for y in (25, 55, 85):
+        cv2.putText(image, "ABCD EFGH", (5, y), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 0, 0), 2)
+    assert isinstance(read_box(CRNN(), None, image), str)
