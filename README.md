@@ -181,6 +181,23 @@ row profile is too blurred to give the line spacing, and each band holds two lin
 detector is the next option. On the test set (second final pass, `--permissive`, each model scored once more) the CRNN trained
 on `hard` reaches CER 0.412, below RapidOCR (0.452), but its WER (0.739) stays above (0.618).
 
+### Fine-tuned TrOCR
+
+`microsoft/trocr-small-printed` (62 M parameters) was fine-tuned on the same 30,000 `hard` lines
+(5 epochs on a Kaggle T4, `notebooks/train_trocr_kaggle.ipynb`; lines are packed at height 64
+because the processor resizes every line to 384x384). Synthetic validation CER is 0.037, against
+0.052 for the CRNN. On the 14 spare photos with the permissive detector:
+
+| Reader                 | CER   | WER   | Empty |
+|------------------------|-------|-------|-------|
+| RapidOCR               | 0.507 | 0.649 | 1     |
+| CRNN `hard`            | 0.468 | 0.760 | 0     |
+| TrOCR `hard`           | 0.465 | 0.749 | 0     |
+
+TrOCR reads synthetic lines better but gains nothing on real photos: the difference with the CRNN
+is within noise on 14 photos. A stronger reader does not help while the lines are badly cut, so
+TrOCR was not scored on the test set (each configuration can be scored once).
+
 ## Roadmap
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
