@@ -1,0 +1,114 @@
+"""Read the ingredient box of real photos with our own CRNN, and score it against the checked text.
+
+    uv run --extra ocr python -m inci_lens.reading.pipeline --model models/crnn-simple --split dev
+    uv run --extra ocr python -m inci_lens.reading.pipeline --model models/crnn-simple \
+        --split test --final
+
+Three steps, the same for every reader so that the comparison is fair:
+1. cut the hand-drawn box out of the photo (same crops as the RapidOCR baseline);
+2. find the text lines with the RapidOCR detector (detection only) and straighten each one;
+3. read each line with our CRNN, then join the lines from top to bottom.
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+import cv2
+import numpy as np
+import torch
+
+from inci_lens.annotation.prepare import ANNOTATION_DIR
+from inci_lens.annotation.store import ANNOTATIONS_PATH
+from inci_lens.reading.baseline import ROLES, crop, reading_order, split_codes
+from inci_lens.reading.crnn import CRNN, read
+from inci_lens.reading.lines import preprocess
+from inci_lens.reading.metrics import error_counts, rates
+
+
+def straighten(image: np.ndarray, quad: np.ndarray) -> np.ndarray:
+    """Cut one detected line (4 corners: top-left, top-right, bottom-right, bottom-left) as a
+    flat rectangle, so that a tilted line becomes horizontal."""
+    top_left, top_right, _, bottom_left = quad.astype(np.float32)
+    width = max(round(float(np.linalg.norm(top_right - top_left))), 1)
+    height = max(round(float(np.linalg.norm(bottom_left - top_left))), 1)
+    target = np.array([[0, 0], [width, 0], [width, height], [0, height]], np.float32)
+    matrix = cv2.getPerspectiveTransform(quad.astype(np.float32), target)
+    return cv2.warpPerspective(
+        image, matrix, (width, height), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE
+    )
+
+
+def detect_lines(engine, image: np.ndarray) -> tuple[np.ndarray, list[np.ndarray]]:
+    """Corners of every text line found by the detector, and the straightened line pictures."""
+    result = engine(image, use_det=True, use_cls=False, use_rec=False)
+    if result.boxes is None or len(result.boxes) == 0:
+        return np.zeros((0, 4, 2)), []
+    boxes = np.asarray(result.boxes)
+    return boxes, [straighten(image, quad) for quad in boxes]
+
+
+def batch(lines: list[np.ndarray]) -> tuple[torch.Tensor, torch.Tensor]:
+    """Grey, height-32 lines padded with white on the right into one tensor."""
+    prepared = [preprocess(line) for line in lines]
+    widths = torch.tensor([line.shape[1] for line in prepared])
+    images = torch.ones(len(prepared), 1, prepared[0].shape[0], int(widths.max()))
+    for i, line in enumerate(prepared):
+        images[i, 0, :, : line.shape[1]] = torch.from_numpy(line)
+    return images, widths
+
+
+def read_box(model: CRNN, engine, image: np.ndarray, size: int = 32) -> str:
+    """Whole text of one cropped box."""
+    boxes, lines = detect_lines(engine, image)
+    if not lines:
+        return ""
+    texts: list[str] = []
+    for start in range(0, len(lines), size):
+        images, widths = batch(lines[start : start + size])
+        texts += read(model, images, widths)
+    return reading_order(boxes, texts)
+
+
+def load_model(folder: Path) -> CRNN:
+    model = CRNN()
+    model.load_state_dict(torch.load(folder / "best.pt", map_location="cpu"))
+    return model.eval()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--model", type=Path, required=True, help="folder with best.pt")
+    parser.add_argument("--split", choices=list(ROLES), default="dev")
+    parser.add_argument("--final", action="store_true", help="required to score the test set")
+    parser.add_argument("--output", type=Path, help="default: runs/reading/<model>_<split>.json")
+    args = parser.parse_args()
+    if args.split == "test" and not args.final:
+        raise SystemExit("The test set is scored once per finished reader: add --final.")
+
+    from rapidocr import RapidOCR
+
+    engine = RapidOCR()
+    model = load_model(args.model)
+    done = json.loads(ANNOTATIONS_PATH.read_text(encoding="utf-8"))
+    items = []
+    for code in split_codes(args.split):
+        photo = cv2.imread(str(ANNOTATION_DIR / "photos" / f"{code}.jpg"))
+        text = read_box(model, engine, crop(photo, done[code]["box"]))
+        items.append(
+            {"code": code, "read": text, "truth": done[code]["text"]}
+            | error_counts(done[code]["text"], text)
+        )
+
+    scores = rates(items)
+    scores.update(reader=args.model.name, split=args.split, photos=len(items))
+    scores.update(empty=sum(not item["read"] for item in items))
+    print(json.dumps(scores, indent=1))
+    output = args.output or Path(f"runs/reading/{args.model.name}_{args.split}.json")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps({"scores": scores, "items": items}, indent=1))
+    print(f"written to {output}")
+
+
+if __name__ == "__main__":
+    main()
