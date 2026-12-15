@@ -18,11 +18,17 @@ LINES_DIR = Path("data/synthetic_train")
 ARCHIVE_PATH = Path("data/lines_colab.zip")
 
 
-def pack(folder: Path = LINES_DIR, archive: Path = ARCHIVE_PATH) -> dict[str, int]:
+def pack(
+    folder: Path = LINES_DIR, archive: Path = ARCHIVE_PATH, levels: list[str] | None = None
+) -> dict[str, int]:
     """Write the archive; return the number of lines per level (one sub-folder per level)."""
     counts = {}
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_STORED) as zipped:
-        for level in sorted(p for p in folder.iterdir() if (p / "labels.csv").exists()):
+        for level in sorted(
+            p
+            for p in folder.iterdir()
+            if (p / "labels.csv").exists() and (levels is None or p.name in levels)
+        ):
             images = sorted(level.glob("*.png"))
             for image in images:
                 small = resize_line(cv2.imread(str(image)))
@@ -39,8 +45,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--folder", type=Path, default=LINES_DIR)
     parser.add_argument("--output", type=Path, default=ARCHIVE_PATH)
+    parser.add_argument("--levels", nargs="+", help="only these levels (default: all)")
     args = parser.parse_args()
-    counts = pack(args.folder, args.output)
+    counts = pack(args.folder, args.output, args.levels)
     print(f"{counts} in {args.output} ({args.output.stat().st_size / 1e6:.0f} MB)")
 
 

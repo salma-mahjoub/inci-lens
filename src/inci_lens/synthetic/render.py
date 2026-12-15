@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from inci_lens.synthetic.degrade import degrade
+from inci_lens.synthetic.degrade import HARD_PIPELINE, degrade
 
 FONT_DIRS = (
     Path("/System/Library/Fonts/Supplemental"),
@@ -92,11 +92,15 @@ def realistic_colours(rng: random.Random) -> tuple[RGB, RGB]:
 
 
 def make_image(text: str, layout: Layout, level: str, rng: random.Random):
-    """Render a line at a level: "simple" is clean, "realistic" is coloured and degraded."""
+    """Render a line at a level: "simple" is clean, "realistic" is coloured and degraded,
+    "hard" is degraded more strongly."""
     font = load_font(layout.font_file, layout.size)
     if level == "simple":
         return render_text(text, font, layout, *clean_colours())
     if level == "realistic":
         fg, bg = realistic_colours(rng)
         return degrade(render_text(text, font, layout, fg, bg), rng)
+    if level == "hard":
+        fg, bg = realistic_colours(rng)
+        return degrade(render_text(text, font, layout, fg, bg), rng, HARD_PIPELINE)
     raise ValueError(f"Unknown level: {level!r}")

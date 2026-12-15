@@ -17,7 +17,7 @@ from inci_lens.synthetic.render import draw_layout, find_fonts, make_image
 from inci_lens.synthetic.text import ItemSampler, sample_line
 
 OUTPUT_DIR = Path("data/synthetic")
-LEVELS = ("simple", "realistic")
+LEVELS = ("simple", "realistic", "hard")
 
 
 def contact_sheet(folder: Path, count: int = 12) -> Path:

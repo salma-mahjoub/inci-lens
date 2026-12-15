@@ -1,6 +1,7 @@
 """Make a clean line of text look like a crop from a phone photo of a curved label."""
 
 import random
+from functools import partial
 
 import cv2
 import numpy as np
@@ -8,10 +9,10 @@ import numpy as np
 Image = np.ndarray  # height x width x 3, uint8, BGR
 
 
-def bend(image: Image, rng: random.Random) -> Image:
+def bend(image: Image, rng: random.Random, limit: float = 0.18) -> Image:
     """Bow the line up or down, as when a label wraps around a bottle."""
     height, width = image.shape[:2]
-    amplitude = rng.uniform(-0.18, 0.18) * height
+    amplitude = rng.uniform(-limit, limit) * height
     columns = np.linspace(-1.0, 1.0, width, dtype=np.float32)
     shift = amplitude * (columns**2 - 1 / 3)  # a parabola with a zero average
     map_x = np.tile(np.arange(width, dtype=np.float32), (height, 1))
@@ -19,10 +20,10 @@ def bend(image: Image, rng: random.Random) -> Image:
     return cv2.remap(image, map_x, map_y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
 
-def rotate(image: Image, rng: random.Random) -> Image:
+def rotate(image: Image, rng: random.Random, limit: float = 2.5) -> Image:
     """Tilt the line by a few degrees."""
     height, width = image.shape[:2]
-    matrix = cv2.getRotationMatrix2D((width / 2, height / 2), rng.uniform(-2.5, 2.5), 1.0)
+    matrix = cv2.getRotationMatrix2D((width / 2, height / 2), rng.uniform(-limit, limit), 1.0)
     return cv2.warpAffine(
         image, matrix, (width, height), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
     )
@@ -58,10 +59,10 @@ def blur(image: Image, rng: random.Random) -> Image:
     return cv2.filter2D(image, -1, kernel / kernel.sum())
 
 
-def lower_resolution(image: Image, rng: random.Random) -> Image:
+def lower_resolution(image: Image, rng: random.Random, lowest: float = 0.35) -> Image:
     """Shrink then enlarge, as for a label that is small in the photo."""
     height, width = image.shape[:2]
-    factor = max(rng.uniform(0.35, 0.9), 10 / height)
+    factor = max(rng.uniform(lowest, 0.9), 10 / height)
     small = cv2.resize(image, None, fx=factor, fy=factor, interpolation=cv2.INTER_AREA)
     return cv2.resize(small, (width, height), interpolation=cv2.INTER_LINEAR)
 
@@ -91,8 +92,49 @@ PIPELINE = (
 )
 
 
-def degrade(image: Image, rng: random.Random) -> Image:
-    for step, probability in PIPELINE:
+def perspective(image: Image, rng: random.Random) -> Image:
+    """Squeeze one end of the line: the camera is not facing the label straight on."""
+    height, width = image.shape[:2]
+    squeeze = rng.uniform(0.0, 0.2) * height * rng.choice((-1, 1))
+    source = np.float32([[0, 0], [width, 0], [width, height], [0, height]])
+    target = np.float32([[0, 0], [width, squeeze], [width, height - squeeze], [0, height]])
+    matrix = cv2.getPerspectiveTransform(source, target)
+    return cv2.warpPerspective(
+        image, matrix, (width, height), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
+    )
+
+
+def neighbour_ink(image: Image, rng: random.Random) -> Image:
+    """Leave a sliver of the line above or below at the edge, as a loose line detection does."""
+    height, width = image.shape[:2]
+    pixels = image.reshape(-1, 3).astype(np.int32)
+    ink = tuple(int(v) for v in pixels[np.abs(pixels - pixels[0]).sum(axis=1).argmax()])
+    strip = max(round(rng.uniform(0.06, 0.2) * height), 1)
+    out = image.copy()
+    rows = slice(0, strip) if rng.random() < 0.5 else slice(height - strip, height)
+    columns = np.arange(width)
+    dashes = (np.sin(columns / rng.uniform(2, 6)) > rng.uniform(-0.5, 0.5))[None, :]
+    out[rows][np.broadcast_to(dashes, out[rows].shape[:2])] = ink
+    return out
+
+
+# Harder than PIPELINE: stronger bending and tilt, smaller text, a squeezed end, loose edges.
+HARD_PIPELINE = (
+    (partial(bend, limit=0.3), 0.7),
+    (partial(rotate, limit=6.0), 0.8),
+    (perspective, 0.5),
+    (reduce_contrast, 0.5),
+    (glare, 0.5),
+    (neighbour_ink, 0.3),
+    (blur, 0.85),
+    (partial(lower_resolution, lowest=0.2), 0.8),
+    (add_noise, 0.7),
+    (compress, 0.8),
+)
+
+
+def degrade(image: Image, rng: random.Random, pipeline=PIPELINE) -> Image:
+    for step, probability in pipeline:
         if rng.random() < probability:
             image = step(image, rng)
     return image
