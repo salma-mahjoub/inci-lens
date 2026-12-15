@@ -24,6 +24,15 @@ from inci_lens.reading.baseline import ROLES, crop, reading_order, split_codes
 from inci_lens.reading.crnn import CRNN, read
 from inci_lens.reading.lines import preprocess
 from inci_lens.reading.metrics import error_counts, rates
+from inci_lens.reading.segment import split_lines
+
+# Detector settings that find many more lines in dense paragraphs (default: 0.3 / 0.5).
+PERMISSIVE = {
+    "Det.thresh": 0.1,
+    "Det.box_thresh": 0.1,
+    "Det.limit_side_len": 1500,
+    "Det.limit_type": "max",
+}
 
 
 def straighten(image: np.ndarray, quad: np.ndarray) -> np.ndarray:
@@ -59,8 +68,13 @@ def batch(lines: list[np.ndarray]) -> tuple[torch.Tensor, torch.Tensor]:
 
 
 def read_box(model: CRNN, engine, image: np.ndarray, size: int = 32) -> str:
-    """Whole text of one cropped box."""
-    boxes, lines = detect_lines(engine, image)
+    """Whole text of one cropped box. With engine=None the lines are cut with the ink profile
+    (segment.split_lines) instead of the RapidOCR detector."""
+    if engine is None:
+        lines = split_lines(image)
+        boxes = np.array([[[0, i], [1, i], [1, i + 1], [0, i + 1]] for i in range(len(lines))])
+    else:
+        boxes, lines = detect_lines(engine, image)
     if not lines:
         return ""
     texts: list[str] = []
@@ -80,15 +94,28 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--model", type=Path, required=True, help="folder with best.pt")
     parser.add_argument("--split", choices=list(ROLES), default="dev")
+    parser.add_argument(
+        "--lines",
+        choices=["detector", "profile"],
+        default="detector",
+        help="how to cut the lines: RapidOCR detector, or the ink profile (no detector)",
+    )
+    parser.add_argument(
+        "--permissive",
+        action="store_true",
+        help="RapidOCR detector with low thresholds and large input: finds more lines",
+    )
     parser.add_argument("--final", action="store_true", help="required to score the test set")
     parser.add_argument("--output", type=Path, help="default: runs/reading/<model>_<split>.json")
     args = parser.parse_args()
     if args.split == "test" and not args.final:
         raise SystemExit("The test set is scored once per finished reader: add --final.")
 
-    from rapidocr import RapidOCR
+    engine = None
+    if args.lines == "detector":
+        from rapidocr import RapidOCR
 
-    engine = RapidOCR()
+        engine = RapidOCR(params=PERMISSIVE if args.permissive else None)
     model = load_model(args.model)
     done = json.loads(ANNOTATIONS_PATH.read_text(encoding="utf-8"))
     items = []
@@ -101,10 +128,16 @@ def main() -> None:
         )
 
     scores = rates(items)
-    scores.update(reader=args.model.name, split=args.split, photos=len(items))
+    scores.update(
+        reader=args.model.name, split=args.split, lines=args.lines, permissive=args.permissive
+    )
+    scores.update(photos=len(items))
     scores.update(empty=sum(not item["read"] for item in items))
     print(json.dumps(scores, indent=1))
-    output = args.output or Path(f"runs/reading/{args.model.name}_{args.split}.json")
+    suffix = ("_profile" if args.lines == "profile" else "") + (
+        "_permissive" if args.permissive else ""
+    )
+    output = args.output or Path(f"runs/reading/{args.model.name}_{args.split}{suffix}.json")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps({"scores": scores, "items": items}, indent=1))
     print(f"written to {output}")
