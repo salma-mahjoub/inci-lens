@@ -157,6 +157,8 @@ Final test (80 photos, each model scored once):
 | RapidOCR (own detector)    | 0.452 | 0.618 | 3     | 18         | 20          |
 | CRNN trained on `realistic`| 0.487 | 0.771 | 2     | 11         | 25          |
 | CRNN trained on `hard`     | 0.470 | 0.714 | 2     | 12         | 24          |
+| `realistic`, permissive detector | 0.430 | 0.776 | 2 | 11         | 13          |
+| `hard`, permissive detector      | 0.412 | 0.739 | 2 | 15         | 15          |
 
 On the 14 spare photos the CRNN trained on `simple` lines reads almost nothing (CER 0.99) although
 its synthetic validation CER is 1.3%: it never saw a degraded line. The realism of the synthetic
@@ -176,7 +178,8 @@ Line detection was tried on the 14 spare photos only (CRNN `hard`, CER):
 Low thresholds help (the default detector finds 1 or 2 boxes in a dense paragraph, the permissive
 one 5 to 10), but the ink profile fails: on curved, tilted labels with a textured background the
 row profile is too blurred to give the line spacing, and each band holds two lines. A trained line
-detector is the next option. The test set was not rescored with `--permissive`.
+detector is the next option. On the test set (second final pass, `--permissive`, each model scored once more) the CRNN trained
+on `hard` reaches CER 0.412, below RapidOCR (0.452), but its WER (0.739) stays above (0.618).
 
 ## Roadmap
 

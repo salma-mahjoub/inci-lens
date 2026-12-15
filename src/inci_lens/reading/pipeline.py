@@ -67,7 +67,7 @@ def batch(lines: list[np.ndarray]) -> tuple[torch.Tensor, torch.Tensor]:
     return images, widths
 
 
-def read_box(model: CRNN, engine, image: np.ndarray, size: int = 32) -> str:
+def read_box(model, engine, image: np.ndarray, size: int = 32) -> str:
     """Whole text of one cropped box. With engine=None the lines are cut with the ink profile
     (segment.split_lines) instead of the RapidOCR detector."""
     if engine is None:
@@ -79,12 +79,20 @@ def read_box(model: CRNN, engine, image: np.ndarray, size: int = 32) -> str:
         return ""
     texts: list[str] = []
     for start in range(0, len(lines), size):
-        images, widths = batch(lines[start : start + size])
-        texts += read(model, images, widths)
+        group = lines[start : start + size]
+        if isinstance(model, CRNN):
+            texts += read(model, *batch(group))
+        else:  # a TrocrReader
+            texts += model.read(group)
     return reading_order(boxes, texts)
 
 
-def load_model(folder: Path) -> CRNN:
+def load_model(folder: Path):
+    """The CRNN of a folder with best.pt, or the TrOCR of a folder saved by train_trocr."""
+    if (folder / "config.json").exists():
+        from inci_lens.reading.trocr import TrocrReader
+
+        return TrocrReader.load(folder)
     model = CRNN()
     model.load_state_dict(torch.load(folder / "best.pt", map_location="cpu"))
     return model.eval()
@@ -92,7 +100,12 @@ def load_model(folder: Path) -> CRNN:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--model", type=Path, required=True, help="folder with best.pt")
+    parser.add_argument(
+        "--model",
+        type=Path,
+        required=True,
+        help="folder with best.pt (CRNN) or config.json (TrOCR)",
+    )
     parser.add_argument("--split", choices=list(ROLES), default="dev")
     parser.add_argument(
         "--lines",

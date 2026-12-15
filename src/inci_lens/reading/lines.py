@@ -34,8 +34,8 @@ def decode(indices: list[int]) -> str:
     return "".join(text)
 
 
-def resize_line(image: np.ndarray) -> np.ndarray:
-    """A line picture (grey or colour) as an 8-bit grey picture of height HEIGHT.
+def resize_line(image: np.ndarray, height: int = HEIGHT) -> np.ndarray:
+    """A line picture (grey or colour) as an 8-bit grey picture of the given height (HEIGHT).
 
     The width keeps the proportions. Grey levels are used because the colour of the paper and
     the ink says nothing about the letters. Doing this ahead of time shrinks the training files
@@ -43,9 +43,9 @@ def resize_line(image: np.ndarray) -> np.ndarray:
     """
     if image.ndim == 3:
         image = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    height, width = image.shape
-    new_width = int(np.clip(round(width * HEIGHT / height), 8, MAX_WIDTH))
-    return cv2.resize(image, (new_width, HEIGHT), interpolation=cv2.INTER_AREA)
+    old_height, width = image.shape
+    new_width = int(np.clip(round(width * height / old_height), 8, MAX_WIDTH * height // HEIGHT))
+    return cv2.resize(image, (new_width, height), interpolation=cv2.INTER_AREA)
 
 
 def preprocess(image: np.ndarray) -> np.ndarray:
