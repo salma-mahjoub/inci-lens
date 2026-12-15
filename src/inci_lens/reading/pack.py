@@ -12,14 +12,17 @@ from pathlib import Path
 
 import cv2
 
-from inci_lens.reading.lines import resize_line
+from inci_lens.reading.lines import HEIGHT, resize_line
 
 LINES_DIR = Path("data/synthetic_train")
 ARCHIVE_PATH = Path("data/lines_colab.zip")
 
 
 def pack(
-    folder: Path = LINES_DIR, archive: Path = ARCHIVE_PATH, levels: list[str] | None = None
+    folder: Path = LINES_DIR,
+    archive: Path = ARCHIVE_PATH,
+    levels: list[str] | None = None,
+    height: int = HEIGHT,
 ) -> dict[str, int]:
     """Write the archive; return the number of lines per level (one sub-folder per level)."""
     counts = {}
@@ -31,7 +34,7 @@ def pack(
         ):
             images = sorted(level.glob("*.png"))
             for image in images:
-                small = resize_line(cv2.imread(str(image)))
+                small = resize_line(cv2.imread(str(image)), height)
                 ok, encoded = cv2.imencode(".png", small)
                 if not ok:
                     raise ValueError(f"Cannot encode {image}")
@@ -46,8 +49,9 @@ def main() -> None:
     parser.add_argument("--folder", type=Path, default=LINES_DIR)
     parser.add_argument("--output", type=Path, default=ARCHIVE_PATH)
     parser.add_argument("--levels", nargs="+", help="only these levels (default: all)")
+    parser.add_argument("--height", type=int, default=HEIGHT, help="64 for TrOCR")
     args = parser.parse_args()
-    counts = pack(args.folder, args.output, args.levels)
+    counts = pack(args.folder, args.output, args.levels, args.height)
     print(f"{counts} in {args.output} ({args.output.stat().st_size / 1e6:.0f} MB)")
 
 
