@@ -213,6 +213,24 @@ uv run python -m inci_lens.synthetic.paragraphs --count 3000 --preview 12
 
 `--preview` writes the same pictures with the rectangles drawn, to check the labels by eye.
 
+### Pseudo-labelled real crops for the line detector
+
+Real photos have no line boxes, so `inci_lens.detection.pseudo_lines` uses the permissive
+RapidOCR detector as the annotator on the training crops of the detection set (the products of
+the dev and test sets are never in it). A crop is kept only if the lines look like those of one
+list: at least 4 lines, no overlapping boxes, similar heights, flat shapes, and every line read
+by RapidOCR with a high confidence (a blurred texture or a barcode gets boxes but is read badly).
+On the 2,825 crops, 967 pass (837 train, 130 val); the rest are left out rather than learned wrongly.
+
+```bash
+uv run --extra ocr python -m inci_lens.detection.pseudo_lines --zip data/lines_real.zip
+```
+
+`notebooks/train_lines_mixed_kaggle.ipynb` trains the detector on these crops mixed with the
+synthetic paragraphs. The labels are RapidOCR's own, so this detector can at best match it on the
+lines it finds; the hope is that it cuts the lines it merges or misses, because it also learned
+from the clean synthetic labels.
+
 ## Experiment tracking
 
 Trainings and evaluations are logged with [MLflow](https://mlflow.org) in a local SQLite store
