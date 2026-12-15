@@ -6,7 +6,8 @@
 
 Three steps, the same for every reader so that the comparison is fair:
 1. cut the hand-drawn box out of the photo (same crops as the RapidOCR baseline);
-2. find the text lines with the RapidOCR detector (detection only) and straighten each one;
+2. find the text lines with the RapidOCR detector (detection only), or with our YOLO line
+   detector (`--lines yolo --detector <best.pt>`), and straighten each one;
 3. read each line with our CRNN, then join the lines from top to bottom.
 """
 
@@ -48,8 +49,43 @@ def straighten(image: np.ndarray, quad: np.ndarray) -> np.ndarray:
     )
 
 
+def order_corners(quad: np.ndarray) -> np.ndarray:
+    """Put the 4 corners of a rotated rectangle (in cyclic order) as top-left, top-right,
+    bottom-right, bottom-left, whatever its tilt: the text runs along the long side."""
+    points = np.asarray(quad, np.float32)
+    if np.linalg.norm(points[2] - points[1]) > np.linalg.norm(points[1] - points[0]):
+        points = np.roll(points, -1, axis=0)  # make the first side the long one
+    if points[1, 0] < points[0, 0]:
+        points = np.roll(points, 2, axis=0)  # and make it run left to right
+    if points[:2, 1].mean() > points[2:, 1].mean():
+        points = points[::-1]  # the long side with the smaller y is the top one
+    return points
+
+
+class YoloLines:
+    """Our text-line detector: a YOLO oriented-box model trained on synthetic paragraphs."""
+
+    def __init__(self, model, conf: float = 0.25, imgsz: int = 960) -> None:
+        self.model, self.conf, self.imgsz = model, conf, imgsz
+
+    @classmethod
+    def load(cls, weights: Path, conf: float = 0.25, imgsz: int = 960) -> "YoloLines":
+        from ultralytics import YOLO
+
+        return cls(YOLO(str(weights)), conf, imgsz)
+
+    def corners(self, image: np.ndarray) -> np.ndarray:
+        result = self.model(image, conf=self.conf, imgsz=self.imgsz, verbose=False)[0]
+        if result.obb is None or len(result.obb) == 0:
+            return np.zeros((0, 4, 2), np.float32)
+        return np.stack([order_corners(q) for q in result.obb.xyxyxyxy.cpu().numpy()])
+
+
 def detect_lines(engine, image: np.ndarray) -> tuple[np.ndarray, list[np.ndarray]]:
     """Corners of every text line found by the detector, and the straightened line pictures."""
+    if isinstance(engine, YoloLines):
+        boxes = engine.corners(image)
+        return boxes, [straighten(image, quad) for quad in boxes]
     result = engine(image, use_det=True, use_cls=False, use_rec=False)
     if result.boxes is None or len(result.boxes) == 0:
         return np.zeros((0, 4, 2)), []
@@ -109,10 +145,12 @@ def main() -> None:
     parser.add_argument("--split", choices=list(ROLES), default="dev")
     parser.add_argument(
         "--lines",
-        choices=["detector", "profile"],
+        choices=["detector", "profile", "yolo"],
         default="detector",
-        help="how to cut the lines: RapidOCR detector, or the ink profile (no detector)",
+        help="how to cut the lines: RapidOCR detector, the ink profile, or our YOLO detector",
     )
+    parser.add_argument("--detector", type=Path, help="weights of the YOLO line detector (best.pt)")
+    parser.add_argument("--conf", type=float, default=0.25, help="YOLO confidence threshold")
     parser.add_argument(
         "--permissive",
         action="store_true",
@@ -126,7 +164,11 @@ def main() -> None:
         raise SystemExit("The test set is scored once per finished reader: add --final.")
 
     engine = None
-    if args.lines == "detector":
+    if args.lines == "yolo":
+        if not args.detector:
+            raise SystemExit("--lines yolo needs --detector <weights>.")
+        engine = YoloLines.load(args.detector, args.conf)
+    elif args.lines == "detector":
         from rapidocr import RapidOCR
 
         engine = RapidOCR(params=PERMISSIVE if args.permissive else None)
@@ -144,10 +186,12 @@ def main() -> None:
     scores = rates(items)
     reader = args.model.parent.name if args.model.name == "best" else args.model.name
     scores.update(reader=reader, split=args.split, lines=args.lines, permissive=args.permissive)
+    if args.lines == "yolo":
+        scores.update(detector=args.detector.parent.parent.name, conf=args.conf)
     scores.update(photos=len(items))
     scores.update(empty=sum(not item["read"] for item in items))
     print(json.dumps(scores, indent=1))
-    suffix = ("_profile" if args.lines == "profile" else "") + (
+    suffix = {"profile": "_profile", "yolo": "_yolo"}.get(args.lines, "") + (
         "_permissive" if args.permissive else ""
     )
     output = args.output or Path(f"runs/reading/{reader}_{args.split}{suffix}.json")

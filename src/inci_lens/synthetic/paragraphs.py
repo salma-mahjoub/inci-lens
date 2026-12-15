@@ -12,6 +12,7 @@ overlap when drawn upright.
 import argparse
 import random
 import textwrap
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -147,6 +148,17 @@ def generate(count: int, seed: int, output: Path) -> int:
     return count
 
 
+def pack(folder: Path, archive: Path) -> int:
+    """Zip the dataset (not the previews) into one file to upload as a Kaggle dataset."""
+    count = 0
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_STORED) as zipped:
+        for path in sorted(folder.rglob("*")):
+            if path.is_file() and "preview" not in path.parts:
+                zipped.write(path, Path(folder.name) / path.relative_to(folder))
+                count += 1
+    return count
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--count", type=int, default=3000)
@@ -155,9 +167,12 @@ def main() -> None:
     parser.add_argument(
         "--preview", type=int, default=0, help="also draw this many labelled samples"
     )
+    parser.add_argument("--zip", type=Path, help="also pack the dataset into this archive")
     args = parser.parse_args()
     generate(args.count, args.seed, args.output)
     print(f"{args.count} paragraphs in {args.output}")
+    if args.zip:
+        print(f"{pack(args.output, args.zip)} files in {args.zip}")
     if args.preview:
         folder = args.output / "preview"
         folder.mkdir(exist_ok=True)
