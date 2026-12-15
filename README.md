@@ -198,6 +198,36 @@ TrOCR reads synthetic lines better but gains nothing on real photos: the differe
 is within noise on 14 photos. A stronger reader does not help while the lines are badly cut, so
 TrOCR was not scored on the test set (each configuration can be scored once).
 
+### Synthetic paragraphs for a text-line detector
+
+Line detection is the limit of the reading pipeline, and no real photo has line boxes. The
+synthetic generator therefore also draws whole paragraphs: `inci_lens.synthetic.paragraphs`
+typesets a list line by line (so each line's place is known), then bends, tilts and blurs it like
+a photo. The geometry is replayed on a mask, so the labels follow the text: one rotated rectangle
+per line, in the YOLO oriented-box format (rectangles of tilted neighbouring lines would overlap if
+drawn upright).
+
+```bash
+uv run python -m inci_lens.synthetic.paragraphs --count 3000 --preview 12
+```
+
+`--preview` writes the same pictures with the rectangles drawn, to check the labels by eye.
+
+## Experiment tracking
+
+Trainings and evaluations are logged with [MLflow](https://mlflow.org) in a local SQLite store
+(`runs/mlflow.db`, not versioned). Runs made on Kaggle or Colab write a `run_config.json`; import
+everything found on disk (importing twice does not duplicate), then open the interface:
+
+```bash
+uv run --extra track python -m inci_lens.tracking import
+uv run --extra track mlflow ui --backend-store-uri sqlite:///runs/mlflow.db
+```
+
+The scripts also take `--track` to log a run as it finishes (`train_crnn`, `train_trocr`,
+`detection.train`, `reading.pipeline`). Experiments: `reading-training` (arguments, the score of
+each epoch), `reading-evaluation` (CER and WER per reader, split and line detector), `detection`.
+
 ## Roadmap
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).

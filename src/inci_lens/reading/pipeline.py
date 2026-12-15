@@ -119,6 +119,7 @@ def main() -> None:
         help="RapidOCR detector with low thresholds and large input: finds more lines",
     )
     parser.add_argument("--final", action="store_true", help="required to score the test set")
+    parser.add_argument("--track", action="store_true", help="log the result in MLflow")
     parser.add_argument("--output", type=Path, help="default: runs/reading/<model>_<split>.json")
     args = parser.parse_args()
     if args.split == "test" and not args.final:
@@ -141,19 +142,22 @@ def main() -> None:
         )
 
     scores = rates(items)
-    scores.update(
-        reader=args.model.name, split=args.split, lines=args.lines, permissive=args.permissive
-    )
+    reader = args.model.parent.name if args.model.name == "best" else args.model.name
+    scores.update(reader=reader, split=args.split, lines=args.lines, permissive=args.permissive)
     scores.update(photos=len(items))
     scores.update(empty=sum(not item["read"] for item in items))
     print(json.dumps(scores, indent=1))
     suffix = ("_profile" if args.lines == "profile" else "") + (
         "_permissive" if args.permissive else ""
     )
-    output = args.output or Path(f"runs/reading/{args.model.name}_{args.split}{suffix}.json")
+    output = args.output or Path(f"runs/reading/{reader}_{args.split}{suffix}.json")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps({"scores": scores, "items": items}, indent=1))
     print(f"written to {output}")
+    if args.track:
+        from inci_lens.tracking import log_evaluation
+
+        log_evaluation(output)
 
 
 if __name__ == "__main__":
