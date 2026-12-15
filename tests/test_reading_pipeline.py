@@ -1,8 +1,10 @@
 import numpy as np
-import torch
+import pytest
 
-from inci_lens.reading.crnn import CRNN
-from inci_lens.reading.pipeline import batch, read_box, straighten
+torch = pytest.importorskip("torch")
+
+from inci_lens.reading.crnn import CRNN  # noqa: E402
+from inci_lens.reading.pipeline import batch, read_box, straighten  # noqa: E402
 
 
 def test_straighten_gives_a_flat_rectangle():
