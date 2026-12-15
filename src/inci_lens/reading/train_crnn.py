@@ -25,9 +25,12 @@ HOLDOUT = 0.05
 
 
 def pick_device() -> str:
-    if torch.cuda.is_available():
-        return "cuda"
-    return "mps" if torch.backends.mps.is_available() else "cpu"
+    """An NVIDIA GPU if there is one, else the processor.
+
+    The Apple GPU ("mps") is left out of the default: with the CTC loss it ran out of memory on a
+    Mac. It can still be asked for with --device mps.
+    """
+    return "cuda" if torch.cuda.is_available() else "cpu"
 
 
 def split_indices(size: int, holdout: float = HOLDOUT) -> tuple[list[int], list[int]]:
@@ -108,7 +111,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--batch", type=int, default=64)
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--limit", type=int, help="use only the first lines (quick check)")
-    parser.add_argument("--device", help="cpu, cuda or mps (default: the best available)")
+    parser.add_argument("--device", help="cpu, cuda or mps (default: cuda if available, else cpu)")
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--seed", type=int, default=0)
     return parser.parse_args(argv)
