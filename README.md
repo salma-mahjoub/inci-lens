@@ -254,6 +254,29 @@ synthetic paragraphs. The labels are RapidOCR's own, so this detector can at bes
 lines it finds; the hope is that it cuts the lines it merges or misses, because it also learned
 from the clean synthetic labels.
 
+Result (`models/line-yolo-mixed`, 40 epochs; validation of the mixed set: mAP50 0.979, mAP50-95 0.823,
+precision 0.986, recall 0.977). On the 14 spare photos, CER / WER of each reader with the lines
+found by this detector (conf 0.1, iou 0.5), against the permissive RapidOCR detector:
+
+| Reader        | RapidOCR lines (CER / WER) | Mixed YOLO lines (CER / WER) |
+|---------------|----------------------------|------------------------------|
+| CRNN `realistic` | 0.461 / 0.745           | 0.469 / 0.812                |
+| CRNN `hard`   | 0.468 / 0.758              | 0.462 / 0.796                |
+| TrOCR `hard`  | 0.465 / 0.749              | 0.491 / 0.779                |
+
+Mixing real crops fixed what the synthetic-only detector got wrong: the WER dropped from 1.17 to
+0.80 (no more overlapping boxes inserting words) and the CER from 0.55 to 0.46. But it only ties
+RapidOCR, as expected from labels that come from RapidOCR. The confidence threshold matters a lot
+(CRNN `hard`, CER): 0.4 misses lines (4 photos read as empty, 0.541), 0.25 gives 0.511, 0.1 gives
+0.462, 0.05 gives 0.524. The settings were chosen on the 14 spare photos only, so a difference of
+0.01 is noise; the test set was not scored with this detector.
+
+Taken together, three ways of cutting lines (RapidOCR with low thresholds, a detector trained on
+synthetic paragraphs, a detector trained on synthetic plus pseudo-labelled real crops) all end
+around CER 0.46 on these photos, and the three readers (CRNN `realistic`, CRNN `hard`, TrOCR)
+stay within 0.03 of each other. The remaining errors are not about the line cutter or the reader
+alone: blur, glare, tiny text and vertical text are in the crops themselves.
+
 ## Experiment tracking
 
 Trainings and evaluations are logged with [MLflow](https://mlflow.org) in a local SQLite store
