@@ -105,8 +105,10 @@ spare photos (permissive detector), the same as the CRNN (0.468): not scored on 
 A YOLO oriented-box line detector trained on synthetic paragraphs (mAP50 0.990 on synthetic
 validation) does not beat the permissive RapidOCR detector on the 14 spare photos (CER 0.497 to
 0.554 against 0.468 with the CRNN `hard`): the synthetic paragraphs do not look enough like real
-labels (angle, curvature). Next options: stronger geometry in the paragraphs, or boxes from the
-real photos (RapidOCR boxes kept as pseudo-labels) mixed into the training.
+labels (angle, curvature). Mixing 967 real crops pseudo-labelled by RapidOCR into the training
+brings it back to a tie (CRNN `hard` CER 0.462, conf 0.1, iou 0.5, against 0.468): the line
+cutter is no longer the only limit. Not scored on the test set. Next: robustness analysis (clean
+vs difficult photos), then the app.
 
 ## Git conventions
 
