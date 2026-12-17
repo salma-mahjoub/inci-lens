@@ -283,6 +283,24 @@ Findings on the 94 photos (34 have a CER above 0.6 with the CRNN `hard`):
 Limits: the analysis uses the test photos for diagnosis only; any fix must be tried on the 14
 spare photos or on new photos, not tuned on the test set.
 
+### Turning tall crops upright
+
+`--orient` (pipeline and baseline) tries the two quarter turns of a crop taller than wide and keeps
+the one RapidOCR reads best (characters weighted by confidence), only if it clearly beats the crop
+as it is (`reading/orient.py`). On the 14 spare photos (permissive detector), 2 crops are turned:
+
+| Reader           | CER before / after | WER before / after |
+|------------------|--------------------|--------------------|
+| RapidOCR         | 0.507 / 0.482      | 0.649 / 0.647      |
+| CRNN `realistic` | 0.461 / 0.372      | 0.745 / 0.697      |
+| CRNN `hard`      | 0.468 / 0.358      | 0.758 / 0.665      |
+| TrOCR `hard`     | 0.465 / 0.280      | 0.749 / 0.533      |
+
+The gain comes from only 2 photos, so its size is uncertain. It also shows that the turned crops
+had hidden the difference between the readers: once they are upright, TrOCR is clearly ahead on
+these photos. The idea came from the failure analysis, which looked at the test photos, so a test
+score with `--orient` is slightly optimistic for this choice.
+
 ## Experiment tracking
 
 Trainings and evaluations are logged with [MLflow](https://mlflow.org) in a local SQLite store
