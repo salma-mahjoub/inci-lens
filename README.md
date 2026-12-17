@@ -218,8 +218,8 @@ because the processor resizes every line to 384x384). Synthetic validation CER i
 | TrOCR `hard`           | 0.465 | 0.749 | 0     |
 
 TrOCR reads synthetic lines better but gains nothing on real photos: the difference with the CRNN
-is within noise on 14 photos. A stronger reader does not help while the lines are badly cut, so
-TrOCR was not scored on the test set (each configuration can be scored once).
+is within noise on 14 photos, while the lines are badly cut and tall crops are read sideways. It
+was scored on the test set only later, with those crops turned upright (see below).
 
 ### Synthetic paragraphs for a text-line detector
 
@@ -323,6 +323,25 @@ The gain comes from only 2 photos, so its size is uncertain. It also shows that 
 had hidden the difference between the readers: once they are upright, TrOCR is clearly ahead on
 these photos. The idea came from the failure analysis, which looked at the test photos, so a test
 score with `--orient` is slightly optimistic for this choice.
+
+### Final test with tall crops turned upright
+
+Each configuration scored once on the 80 test photos:
+
+| Reader                                        | CER   | WER   | Empty | CER < 0.10 | CER >= 0.80 |
+|-----------------------------------------------|-------|-------|-------|------------|-------------|
+| RapidOCR                                      | 0.452 | 0.618 | 3     | 18         | 20          |
+| RapidOCR, `--orient`                          | 0.412 | 0.592 | 1     | 20         | 17          |
+| **TrOCR `hard`, `--permissive --orient`**     | 0.320 | 0.575 | 0     | 21         | 9           |
+
+Against RapidOCR with the same rotation, TrOCR lowers the CER by 0.092 (95% bootstrap interval on
+the photos: 0.043 to 0.143) and is better on 43 photos, worse on 31. The WER difference (0.017,
+interval -0.044 to 0.075) is not significant: whole words are read about as often.
+
+Read with care: the idea of turning crops came from the failure analysis of these test photos, so
+both `--orient` scores are slightly optimistic. TrOCR without rotation was never scored on the test
+set, so its gain cannot be split between the reader and the rotation. The TrOCR pipeline still uses
+RapidOCR to find the lines and to choose the rotation.
 
 ## Experiment tracking
 

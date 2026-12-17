@@ -110,6 +110,11 @@ brings it back to a tie (CRNN `hard` CER 0.462, conf 0.1, iou 0.5, against 0.468
 cutter is no longer the only limit. Not scored on the test set. Next: robustness analysis (clean
 vs difficult photos), then the app.
 
+Final test with tall crops turned upright (80 photos, each configuration scored once): TrOCR
+`hard` CER 0.320 / WER 0.575, against 0.412 / 0.592 for RapidOCR with the same rotation. The CER
+gain is significant (bootstrap), the WER gain is not. Next: match the read text to the official
+INCI names, then the app.
+
 ## Git conventions
 
 - One branch per task (`feat/...`, `data/...`, `docs/...`), merged into `main` through a pull request.
