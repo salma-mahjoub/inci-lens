@@ -343,6 +343,32 @@ both `--orient` scores are slightly optimistic. TrOCR without rotation was never
 set, so its gain cannot be split between the reader and the rotation. The TrOCR pipeline still uses
 RapidOCR to find the lines and to choose the rotation.
 
+### Correcting the read text with the official names
+
+`inci_lens.reading.correct` cuts the read text into ingredients and replaces one that is not an
+official name by the closest name of the glossary, when they are similar enough. It works on the
+result files and scores ingredient by ingredient:
+
+```bash
+uv run python -m inci_lens.reading.correct --results runs/reading/trocr-hard_dev_permissive_orient.json
+```
+
+On the 14 spare photos (F1 of the ingredients found; "right" is the share of the replacements that
+are on the checked list):
+
+| Threshold | TrOCR F1 | TrOCR right | RapidOCR F1 | RapidOCR right |
+|-----------|----------|-------------|-------------|----------------|
+| none      | 0.549    |             | 0.449       |                |
+| 70        | 0.622    | 0.42        | 0.526       | 0.67           |
+| 80        | 0.602    | 0.40        | 0.520       | 0.71           |
+| 90        | 0.581    | 0.53        | 0.495       | 0.83           |
+
+A lower threshold raises the F1 but invents ingredients: replacing an item that was already wrong
+costs nothing to that score, while the user would see an ingredient that is not in the product.
+The default is therefore 90. Some replacements counted as wrong are right spellings of a name
+that is misprinted on the label or in the checked text. Even at 90, the application should show a
+corrected name as a suggestion, not as a fact. The test set was not scored with the correction.
+
 ## Experiment tracking
 
 Trainings and evaluations are logged with [MLflow](https://mlflow.org) in a local SQLite store

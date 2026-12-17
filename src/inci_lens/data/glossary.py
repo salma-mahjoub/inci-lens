@@ -87,7 +87,7 @@ def split_ingredients(text: str) -> list[str]:
     return [item for item in items if any(char.isalpha() for char in item)]
 
 
-def _candidates(item: str) -> list[str]:
+def spellings(item: str) -> list[str]:
     """Spellings to try for an item: as written, without parentheses, inside them, each synonym."""
     candidates = [item, PARENTHESES_PATTERN.sub(" ", item), *PARENTHESES_PATTERN.findall(item)]
     return candidates + [synonym for candidate in candidates for synonym in candidate.split("/")]
@@ -95,7 +95,7 @@ def _candidates(item: str) -> list[str]:
 
 def is_known(item: str, known_names: Collection[str]) -> bool:
     """Match an item as written, then through its synonyms, as in "Aqua / Water (Eau)"."""
-    return any(normalize_name(candidate) in known_names for candidate in _candidates(item))
+    return any(normalize_name(candidate) in known_names for candidate in spellings(item))
 
 
 def known_ratio(text: str, known_names: frozenset[str]) -> float:

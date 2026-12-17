@@ -115,6 +115,10 @@ Final test with tall crops turned upright (80 photos, each configuration scored 
 gain is significant (bootstrap), the WER gain is not. Next: match the read text to the official
 INCI names, then the app.
 
+Matching to the official INCI names (threshold 90) raises the ingredient F1 of TrOCR from 0.549
+to 0.581 on the 14 spare photos; about half of its replacements are right, so the app must show
+them as suggestions.
+
 ## Git conventions
 
 - One branch per task (`feat/...`, `data/...`, `docs/...`), merged into `main` through a pull request.
