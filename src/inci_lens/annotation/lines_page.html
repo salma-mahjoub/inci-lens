@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>inci-lens lines</title>
+<style>
+  :root { color-scheme: light dark; --accent: #0a7d5a; --line: #8885; }
+  body { max-width: 980px; margin: 0 auto; padding: 16px; font: 15px/1.45 system-ui, sans-serif; }
+  .muted { opacity: .7; font-size: 13px; }
+  progress { width: 100%; height: 10px; }
+  #stage { min-height: 150px; display: flex; align-items: center; justify-content: center;
+           background: #7771; border-radius: 8px; padding: 10px; margin: 10px 0; }
+  #line { width: 100%; max-height: 260px; object-fit: contain; }
+  input { width: 100%; box-sizing: border-box; font: 20px ui-monospace, monospace; padding: 10px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line);
+           cursor: pointer; background: #8881; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .row { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+  #message { min-height: 20px; color: #c0392b; font-size: 13px; }
+  .rules { font-size: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; }
+</style>
+</head>
+<body>
+<div class="muted" id="progressText"></div>
+<progress id="progress" max="1" value="0"></progress>
+<div id="stage"><img id="line" alt="text line to transcribe"></div>
+<div class="muted" id="itemTitle"></div>
+<input id="text" spellcheck="false" autocomplete="off">
+<div id="message"></div>
+<div class="row">
+  <button class="primary" id="save">Correct, next (Enter)</button>
+  <button id="skip">Unreadable, skip (Esc)</button>
+  <button id="prev">&larr; Previous</button>
+</div>
+<div class="rules">
+  <ul>
+    <li>Type exactly what is <b>printed in the picture</b>: same spelling, capitals, punctuation
+      and mistakes. Do not complete a word cut at the edge and do not fix the label.</li>
+    <li>The proposed text is often wrong: look at the picture, not at the proposal.</li>
+    <li>Cannot read it for sure, two lines at once, upside down or not text? Skip it.</li>
+  </ul>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const state = { items: [], annotations: {}, target: 500, index: 0 };
+
+async function load() {
+  Object.assign(state, await (await fetch("/api/items")).json());
+  show(Math.max(0, state.items.findIndex((item) => !state.annotations[item.code])));
+}
+
+function show(index) {
+  state.index = Math.max(0, Math.min(index, state.items.length - 1));
+  const item = state.items[state.index];
+  const saved = state.annotations[item.code];
+  $("line").src = `/line/${item.code}.png`;
+  $("text").value = saved && saved.status === "done" ? saved.text : item.text;
+  $("itemTitle").textContent = `Line ${state.index + 1} of ${state.items.length}`
+    + (saved ? ` (already ${saved.status === "done" ? "done" : "skipped"})` : "");
+  $("message").textContent = "";
+  const done = Object.values(state.annotations).filter((a) => a.status === "done").length;
+  $("progress").max = state.target;
+  $("progress").value = Math.min(done, state.target);
+  $("progressText").textContent = done >= state.target
+    ? `Finished: ${done} lines transcribed. You can stop.`
+    : `${done} of ${state.target} lines transcribed`;
+  $("text").focus();
+}
+
+async function submit(status) {
+  const response = await fetch("/api/line", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code: state.items[state.index].code, status, text: $("text").value }),
+  });
+  const result = await response.json();
+  if (!response.ok) { $("message").textContent = result.error; return; }
+  state.annotations = result.annotations;
+  show(state.index + 1);
+}
+
+$("save").onclick = () => submit("done");
+$("skip").onclick = () => submit("skip");
+$("prev").onclick = () => show(state.index - 1);
+window.addEventListener("keydown", (event) => {
+  if (event.repeat) return;
+  if (event.key === "Enter") { event.preventDefault(); submit("done"); }
+  if (event.key === "Escape") { event.preventDefault(); submit("skip"); }
+});
+load();
+</script>
+</body>
+</html>
