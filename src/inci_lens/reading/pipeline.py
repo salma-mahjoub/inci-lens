@@ -25,6 +25,7 @@ from inci_lens.reading.baseline import ROLES, crop, reading_order, split_codes
 from inci_lens.reading.crnn import CRNN, read
 from inci_lens.reading.lines import preprocess
 from inci_lens.reading.metrics import error_counts, rates
+from inci_lens.reading.orient import upright
 from inci_lens.reading.segment import split_lines
 
 # Detector settings that find many more lines in dense paragraphs (default: 0.3 / 0.5).
@@ -161,6 +162,11 @@ def main() -> None:
         action="store_true",
         help="RapidOCR detector with low thresholds and large input: finds more lines",
     )
+    parser.add_argument(
+        "--orient",
+        action="store_true",
+        help="turn tall crops the way they read best before cutting the lines",
+    )
     parser.add_argument("--final", action="store_true", help="required to score the test set")
     parser.add_argument("--track", action="store_true", help="log the result in MLflow")
     parser.add_argument("--output", type=Path, help="default: runs/reading/<model>_<split>.json")
@@ -178,11 +184,21 @@ def main() -> None:
 
         engine = RapidOCR(params=PERMISSIVE if args.permissive else None)
     model = load_model(args.model)
+    orienter = None
+    if args.orient:
+        from rapidocr import RapidOCR
+
+        orienter = RapidOCR()
+    turned = 0
     done = json.loads(ANNOTATIONS_PATH.read_text(encoding="utf-8"))
     items = []
     for code in split_codes(args.split):
         photo = cv2.imread(str(ANNOTATION_DIR / "photos" / f"{code}.jpg"))
-        text = read_box(model, engine, crop(photo, done[code]["box"]))
+        part = crop(photo, done[code]["box"])
+        if orienter is not None:
+            part, angle = upright(orienter, part)
+            turned += angle != 0
+        text = read_box(model, engine, part)
         items.append(
             {"code": code, "read": text, "truth": done[code]["text"]}
             | error_counts(done[code]["text"], text)
@@ -193,11 +209,15 @@ def main() -> None:
     scores.update(reader=reader, split=args.split, lines=args.lines, permissive=args.permissive)
     if args.lines == "yolo":
         scores.update(detector=args.detector.parent.name, conf=args.conf, iou=args.iou)
+    if args.orient:
+        scores.update(orient=True, turned=turned)
     scores.update(photos=len(items))
     scores.update(empty=sum(not item["read"] for item in items))
     print(json.dumps(scores, indent=1))
-    suffix = {"profile": "_profile", "yolo": "_yolo"}.get(args.lines, "") + (
-        "_permissive" if args.permissive else ""
+    suffix = (
+        {"profile": "_profile", "yolo": "_yolo"}.get(args.lines, "")
+        + ("_permissive" if args.permissive else "")
+        + ("_orient" if args.orient else "")
     )
     output = args.output or Path(f"runs/reading/{reader}_{args.split}{suffix}.json")
     output.parent.mkdir(parents=True, exist_ok=True)

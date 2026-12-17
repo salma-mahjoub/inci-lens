@@ -20,6 +20,7 @@ from inci_lens.annotation.freeze import FROZEN_PATH
 from inci_lens.annotation.prepare import ANNOTATION_DIR
 from inci_lens.annotation.store import ANNOTATIONS_PATH
 from inci_lens.reading.metrics import error_counts, rates
+from inci_lens.reading.orient import upright
 
 ROLES = {"test": "test", "dev": "extra"}  # split name -> role in the frozen file
 
@@ -126,6 +127,7 @@ def main() -> None:
     parser.add_argument("--split", choices=list(ROLES), default="dev")
     parser.add_argument("--scale", type=float, default=1.0, help="enlarge each crop first")
     parser.add_argument("--deskew", action="store_true", help="straighten each crop first")
+    parser.add_argument("--orient", action="store_true", help="turn tall crops upright first")
     parser.add_argument("--final", action="store_true", help="required to score the test set")
     parser.add_argument(
         "--output",
@@ -143,16 +145,26 @@ def main() -> None:
     items = []
     for code in split_codes(args.split):
         photo = cv2.imread(str(ANNOTATION_DIR / "photos" / f"{code}.jpg"))
-        read = read_crop(engine, prepare(photo, done[code]["box"], args))
+        part = prepare(photo, done[code]["box"], args)
+        if args.orient:
+            part, _ = upright(engine, part)
+        read = read_crop(engine, part)
         counts = error_counts(done[code]["text"], read)
         items.append({"code": code, "read": read, "truth": done[code]["text"], **counts})
 
     output = args.output or Path(
-        f"runs/reading/rapidocr_{args.split}_x{args.scale:g}{'_deskew' if args.deskew else ''}.json"
+        f"runs/reading/rapidocr_{args.split}_x{args.scale:g}{'_deskew' if args.deskew else ''}"
+        f"{'_orient' if args.orient else ''}.json"
     )
     scores = rates(items)
     empty = sum(not item["read"] for item in items)
-    scores.update(reader="rapidocr", split=args.split, scale=args.scale, deskew=args.deskew)
+    scores.update(
+        reader="rapidocr",
+        split=args.split,
+        scale=args.scale,
+        deskew=args.deskew,
+        orient=args.orient,
+    )
     scores.update(photos=len(items), empty=empty)
     print(json.dumps(scores, indent=1))
     output.parent.mkdir(parents=True, exist_ok=True)

@@ -277,6 +277,53 @@ around CER 0.46 on these photos, and the three readers (CRNN `realistic`, CRNN `
 stay within 0.03 of each other. The remaining errors are not about the line cutter or the reader
 alone: blur, glare, tiny text and vertical text are in the crops themselves.
 
+### Why do some photos fail?
+
+`inci_lens.reading.failures` measures every annotated photo (crop size, tall or wide, sharpness,
+contrast, glare, dark background, line count, line height, tilt) and relates it to the error of
+two readers (CRNN `hard` and RapidOCR), using the result files that already exist: nothing new is
+scored on the test set. It also writes a sheet with the worst crops.
+
+```bash
+uv run --extra ocr python -m inci_lens.reading.failures
+```
+
+Findings on the 94 photos (34 have a CER above 0.6 with the CRNN `hard`):
+
+- **No simple measure explains the failures.** Spearman correlations with the error stay below
+  0.35 in absolute value: crop width (-0.31) and sharpness (-0.25) matter a little, contrast,
+  glare, dark backgrounds and the number of lines not at all.
+- **Tall crops are much worse.** 20 crops are taller than wide (text running along the bottle):
+  CRNN CER 0.74 against 0.37 for the 74 wide ones (RapidOCR 0.58 against 0.44). Half of the tall
+  crops fail, but they are only a third of all failures.
+- **Most failures are not missed lines.** Of the 34 bad photos, 23 have a read text about as long as
+  the truth but garbled (only 12% of the truth words are found, against 75% on the well-read
+  photos): the lines are found and the letters are read wrongly. 10 are under-read (lines
+  missed, half of them on tall crops) and 1 is over-read (the box holds more than the list).
+- So the biggest lever is the reader on real degraded text, then tall crops (rotate the crop
+  before reading), then line detection.
+
+Limits: the analysis uses the test photos for diagnosis only; any fix must be tried on the 14
+spare photos or on new photos, not tuned on the test set.
+
+### Turning tall crops upright
+
+`--orient` (pipeline and baseline) tries the two quarter turns of a crop taller than wide and keeps
+the one RapidOCR reads best (characters weighted by confidence), only if it clearly beats the crop
+as it is (`reading/orient.py`). On the 14 spare photos (permissive detector), 2 crops are turned:
+
+| Reader           | CER before / after | WER before / after |
+|------------------|--------------------|--------------------|
+| RapidOCR         | 0.507 / 0.482      | 0.649 / 0.647      |
+| CRNN `realistic` | 0.461 / 0.372      | 0.745 / 0.697      |
+| CRNN `hard`      | 0.468 / 0.358      | 0.758 / 0.665      |
+| TrOCR `hard`     | 0.465 / 0.280      | 0.749 / 0.533      |
+
+The gain comes from only 2 photos, so its size is uncertain. It also shows that the turned crops
+had hidden the difference between the readers: once they are upright, TrOCR is clearly ahead on
+these photos. The idea came from the failure analysis, which looked at the test photos, so a test
+score with `--orient` is slightly optimistic for this choice.
+
 ## Experiment tracking
 
 Trainings and evaluations are logged with [MLflow](https://mlflow.org) in a local SQLite store
