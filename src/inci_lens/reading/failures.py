@@ -102,7 +102,9 @@ def reader_errors(read_dir: Path = READ_DIR) -> pd.DataFrame:
 
 def correlations(table: pd.DataFrame, target: str) -> pd.Series:
     """Spearman correlation of each measure with the error: positive means worse when higher."""
-    return table[MEASURES].corrwith(table[target], method="spearman").sort_values()
+    # Pearson correlation of the ranks: pandas' own "spearman" needs SciPy, which CI has not.
+    found = {m: table[[m, target]].dropna().rank().corr().iloc[0, 1] for m in MEASURES}
+    return pd.Series(found).sort_values()
 
 
 def good_vs_bad(table: pd.DataFrame, target: str, good=0.15, bad=0.6) -> pd.DataFrame:
