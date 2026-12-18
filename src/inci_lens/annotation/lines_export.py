@@ -17,10 +17,10 @@ import cv2
 
 from inci_lens.annotation.lines_prepare import ITEMS_PATH, LINES_DIR
 from inci_lens.annotation.lines_server import ANNOTATIONS_PATH
-from inci_lens.reading.trocr import LINE_HEIGHT
 
 OUTPUT = Path("data/lines_real_train")
 VALIDATION_SHARE = 0.2
+LINE_HEIGHT = 64  # same as reading.trocr, which cannot be imported without torch
 
 
 def split_of(product: str, share: float = VALIDATION_SHARE) -> str:
