@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 import torch
-from torch.utils.data import DataLoader, Dataset, Subset
+from torch.utils.data import ConcatDataset, DataLoader, Dataset, Subset
 
 from inci_lens.reading.metrics import error_counts, rates
 from inci_lens.reading.train_crnn import RUNS_DIR, pick_device, split_indices, without_seen_texts
@@ -24,12 +24,14 @@ from inci_lens.reading.trocr import MAX_TOKENS, TrocrReader, read_grey
 class TextLines(Dataset):
     """Lines and their texts: a folder with the pictures and labels.csv."""
 
-    def __init__(self, folder: Path, limit: int | None = None):
+    def __init__(self, folder: Path, limit: int | None = None, split: str | None = None):
         import csv
 
         self.folder = Path(folder)
         with (self.folder / "labels.csv").open(newline="", encoding="utf-8") as file:
             rows = [row for row in csv.DictReader(file) if " ".join(row["text"].split())]
+        if split:  # real lines only: the column says which products train and which validate
+            rows = [row for row in rows if row["split"] == split]
         self.rows = rows[:limit]
 
     def __len__(self) -> int:
@@ -77,14 +79,20 @@ def train(args: argparse.Namespace) -> dict:
     train_ids, val_ids = split_indices(len(data))
     train_ids = without_seen_texts(data.rows, train_ids, val_ids)
     val_ids = val_ids[: args.val_lines]  # generating text is slow: follow progress on a few lines
+    train_set, val_set = Subset(data, train_ids), Subset(data, val_ids)
+    if args.real:
+        # Real lines of the training products join the synthetic ones (repeated, they are few);
+        # progress is followed on real lines of products never seen in training.
+        real_train = TextLines(args.real, split="train")
+        train_set = ConcatDataset([train_set] + [real_train] * args.real_repeat)
+        val_set = TextLines(args.real, split="val")
+        print(f"{len(real_train)} real train lines x{args.real_repeat}, {len(val_set)} real val")
     train_loader = DataLoader(
-        Subset(data, train_ids),
-        args.batch,
-        shuffle=True,
-        collate_fn=collate,
-        num_workers=args.workers,
+        train_set, args.batch, shuffle=True, collate_fn=collate, num_workers=args.workers
     )
-    val_loader = DataLoader(Subset(data, val_ids), args.batch, collate_fn=collate)
+    val_loader = DataLoader(val_set, args.batch, collate_fn=collate)
+    if args.real:
+        print("before fine-tuning, on real validation lines:", validate(reader, val_loader))
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-2)
     steps = args.epochs * len(train_loader)
@@ -137,6 +145,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--data", type=Path, required=True, help="folder with labels.csv")
     parser.add_argument("--name", required=True)
+    parser.add_argument("--real", type=Path, help="folder of real lines (lines_export output)")
+    parser.add_argument("--real-repeat", type=int, default=5, help="times real lines are repeated")
     parser.add_argument("--model", default="microsoft/trocr-small-printed")
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--batch", type=int, default=16)
