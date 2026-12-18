@@ -369,6 +369,18 @@ The default is therefore 90. Some replacements counted as wrong are right spelli
 that is misprinted on the label or in the checked text. Even at 90, the application should show a
 corrected name as a suggestion, not as a fact. The test set was not scored with the correction.
 
+### Real transcribed lines
+
+The readers learned from synthetic lines only. To fine-tune TrOCR on real ones, lines are cut from
+training photos (never from the dev or test products) and transcribed by hand in a local page:
+
+```bash
+uv run --extra ocr --extra trocr python -m inci_lens.annotation.lines_prepare --model models/trocr-hard/best
+uv run python -m inci_lens.annotation.lines_server   # http://localhost:8766
+```
+
+The answers go to `annotations/real_lines_v1.json`; the line pictures stay in `data/`.
+
 ## Experiment tracking
 
 Trainings and evaluations are logged with [MLflow](https://mlflow.org) in a local SQLite store
