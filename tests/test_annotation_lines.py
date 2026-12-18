@@ -91,3 +91,18 @@ def test_other_files_and_other_sites_are_refused(server) -> None:
     with pytest.raises(urllib.error.HTTPError):
         post(url, {"code": "123_1-0", "status": "skip"}, content_type="text/plain")
     assert not saved.exists()
+
+
+def test_a_product_stays_on_one_side_and_skips_are_not_exported() -> None:
+    from inci_lens.annotation import lines_export
+
+    items = [{"code": f"{p}_1-{n}", "product": p, "text": ""} for p in ("a", "b") for n in range(3)]
+    answers = {i["code"]: {"code": i["code"], "status": "done", "text": "AQUA"} for i in items}
+    answers["a_1-0"]["status"] = "skip"
+
+    chosen = lines_export.rows(items, answers)
+
+    assert len(chosen) == 5
+    for product in ("a", "b"):
+        assert len({r["split"] for r in chosen if r["product"] == product}) == 1
+    assert lines_export.split_of("a") == lines_export.split_of("a")
