@@ -106,7 +106,9 @@ def batch(lines: list[np.ndarray]) -> tuple[torch.Tensor, torch.Tensor]:
     return images, widths
 
 
-def read_box(model, engine, image: np.ndarray, size: int = 32) -> str:
+def read_box(
+    model, engine, image: np.ndarray, size: int = 32, beams: int = 1, cap: bool = False
+) -> str:
     """Whole text of one cropped box. With engine=None the lines are cut with the ink profile
     (segment.split_lines) instead of the RapidOCR detector."""
     if engine is None:
@@ -122,7 +124,7 @@ def read_box(model, engine, image: np.ndarray, size: int = 32) -> str:
         if isinstance(model, CRNN):
             texts += read(model, *batch(group))
         else:  # a TrocrReader
-            texts += model.read(group)
+            texts += model.read(group, beams=beams, cap=cap)
     return reading_order(boxes, texts)
 
 
@@ -146,6 +148,10 @@ def main() -> None:
         help="folder with best.pt (CRNN) or config.json (TrOCR)",
     )
     parser.add_argument("--split", choices=list(ROLES), default="dev")
+    parser.add_argument("--beams", type=int, default=1, help="TrOCR only: candidate texts kept")
+    parser.add_argument(
+        "--cap", action="store_true", help="TrOCR only: limit the letters of a line by its width"
+    )
     parser.add_argument(
         "--lines",
         choices=["detector", "profile", "yolo"],
@@ -198,7 +204,7 @@ def main() -> None:
         if orienter is not None:
             part, angle = upright(orienter, part)
             turned += angle != 0
-        text = read_box(model, engine, part)
+        text = read_box(model, engine, part, beams=args.beams, cap=args.cap)
         items.append(
             {"code": code, "read": text, "truth": done[code]["text"]}
             | error_counts(done[code]["text"], text)
@@ -211,6 +217,8 @@ def main() -> None:
         scores.update(detector=args.detector.parent.name, conf=args.conf, iou=args.iou)
     if args.orient:
         scores.update(orient=True, turned=turned)
+    if args.beams > 1 or args.cap:
+        scores.update(beams=args.beams, cap=args.cap)
     scores.update(photos=len(items))
     scores.update(empty=sum(not item["read"] for item in items))
     print(json.dumps(scores, indent=1))
@@ -218,6 +226,8 @@ def main() -> None:
         {"profile": "_profile", "yolo": "_yolo"}.get(args.lines, "")
         + ("_permissive" if args.permissive else "")
         + ("_orient" if args.orient else "")
+        + (f"_beams{args.beams}" if args.beams > 1 else "")
+        + ("_cap" if args.cap else "")
     )
     output = args.output or Path(f"runs/reading/{reader}_{args.split}{suffix}.json")
     output.parent.mkdir(parents=True, exist_ok=True)

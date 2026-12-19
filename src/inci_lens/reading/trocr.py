@@ -27,6 +27,13 @@ def to_picture(line: np.ndarray) -> Image.Image:
     return Image.fromarray(resize_line(line, LINE_HEIGHT)).convert("RGB")
 
 
+def longest_text(line: np.ndarray) -> int:
+    """Most letters a line can hold: real labels stay under about 6 per unit of width / height
+    (measured on 544 hand transcribed lines), and a margin covers very short lines."""
+    height, width = line.shape[:2]
+    return int(7 * width / height) + 15
+
+
 class TrocrReader:
     """A fine-tuned TrOCR with the same job as the CRNN: lines in, texts out."""
 
@@ -51,13 +58,22 @@ class TrocrReader:
         return self.processor(images=pictures, return_tensors="pt").pixel_values
 
     @torch.no_grad()
-    def read(self, lines: list[np.ndarray], beams: int = 1) -> list[str]:
-        """Text of each line (greedy reading by default)."""
+    def read(self, lines: list[np.ndarray], beams: int = 1, cap: bool = False) -> list[str]:
+        """Text of each line (greedy reading by default).
+
+        With cap=True a line cannot hold more letters than its width allows (see `longest_text`),
+        which cuts the endless repetitions the reader sometimes falls into.
+        """
         self.model.eval()
         ids = self.model.generate(
             self.pixels(lines).to(self.device), max_length=MAX_TOKENS, num_beams=beams
         )
-        return self.processor.batch_decode(ids, skip_special_tokens=True)
+        texts = self.processor.batch_decode(ids, skip_special_tokens=True)
+        if cap:
+            texts = [
+                text[: longest_text(line)].rstrip() for text, line in zip(texts, lines, strict=True)
+            ]
+        return texts
 
     def save(self, folder: Path) -> None:
         self.model.save_pretrained(folder)

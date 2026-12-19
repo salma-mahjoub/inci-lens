@@ -4,12 +4,19 @@ import pytest
 pytest.importorskip("torch")
 
 from inci_lens.reading.train_trocr import TextLines, make_collate
-from inci_lens.reading.trocr import LINE_HEIGHT, to_picture
+from inci_lens.reading.trocr import LINE_HEIGHT, longest_text, to_picture
 
 
 def test_to_picture_has_the_line_height_and_three_channels():
     picture = to_picture(np.full((20, 100, 3), 200, np.uint8))
     assert picture.mode == "RGB" and picture.size == (320, LINE_HEIGHT)
+
+
+def test_a_wide_line_may_hold_more_letters_than_a_narrow_one():
+    narrow, wide = np.zeros((20, 40)), np.zeros((20, 400))
+
+    assert longest_text(narrow) < longest_text(wide)
+    assert longest_text(wide) > 6 * 400 / 20  # real lines stay under about 6 letters per unit
 
 
 class FakeTokenizer:
