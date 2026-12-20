@@ -39,6 +39,14 @@ If time runs short, keep recognition and the synthetic data experiment, and drop
 
 ## Decisions
 
+- Ingredient functions come from the CosIng inventory (30,080 entries, 99% with a function, 81
+  different functions). CosIng has no bulk export on the official site, so the file is a public copy
+  on Hugging Face (`nad949/CosIng`, March 2025, no licence stated), kept in `data/raw/cosing/` and not
+  versioned. To do before release: check a dozen entries against the official site and credit
+  the European Commission. It covers 94% of the ingredients of the 80 annotated test lists (the
+  rest: "fragrance" wordings and misspellings). A function says what an ingredient can do in a
+  product, not that it is good or safe, so the answer text is built from these data only (no
+  language model) and says so.
 - Official names come from the EU glossary of common ingredient names (Decision 2025/1175), because
   CosIng offers no bulk export of its inventory.
 - A product text is usable when at least 70% of its items are official names.
@@ -66,7 +74,6 @@ If time runs short, keep recognition and the synthetic data experiment, and drop
 
 ## Open decisions
 
-- Source of ingredient functions for the application (the glossary lists names only).
 - Repository licence, to settle at the end of the project, when the repository goes public.
   Ultralytics YOLO is AGPL-3.0: serving it in a public app means offering the app's source under
   the same licence. Plan: keep the detector behind an interface. Validation favoured YOLO, but the

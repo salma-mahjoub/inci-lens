@@ -369,6 +369,16 @@ The default is therefore 90. Some replacements counted as wrong are right spelli
 that is misprinted on the label or in the checked text. Even at 90, the application should show a
 corrected name as a suggestion, not as a fact. The test set was not scored with the correction.
 
+### What each ingredient is for
+
+```bash
+uv run python -m inci_lens.roles.answer --text "Aqua, Glycerin, Phenoxyethanol" --language en
+```
+
+The ingredients found on a label are matched to the official names, then described with their
+CosIng functions (`data/raw/cosing/cosing_inventory.csv`, not versioned) in plain words. Nothing is
+written by a language model, so each sentence can be checked in CosIng.
+
 ### Real transcribed lines
 
 The readers learned from synthetic lines only. To fine-tune TrOCR on real ones, lines are cut from
