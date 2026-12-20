@@ -1,23 +1,53 @@
 # inci-lens
 
-Read the ingredient list on a hair product from a photo, and show the official function of each
-ingredient.
+**What is in this hair or cosmetic product?** Take a photo of the back of the label: inci-lens
+finds the ingredient list, reads it, matches the words to the official INCI names and says in plain
+words what each ingredient is for.
 
-> **Status:** work in progress. Project setup stage; no model has been trained yet.
+[**Try the demo**](https://huggingface.co/spaces/salma-mahjoub/inci-lens-demo) ·
+[Reader model](https://huggingface.co/salma-mahjoub/inci-lens-trocr-base) ·
+[List detector](https://huggingface.co/salma-mahjoub/inci-lens-list-detector)
+
+![The demo on a shampoo label: the list is found, read and each ingredient is described](docs/images/demo.png)
+
+<!-- Demo video: coming soon. -->
 
 ## Research question
 
 Do realistic synthetic data (blur, glare, curvature) improve text recognition on real cosmetic
-labels?
+labels? The reader is trained on synthetic text lines and tested on 80 hand-annotated real photos
+that were never used for training and were scored once.
 
-## Planned pipeline
+## How it works
 
-1. **Quality check:** reject blurry or dark photos.
-2. **Detection:** locate the ingredient list.
-3. **Line segmentation:** split the list into text lines.
-4. **Recognition:** read each line (OCR).
-5. **Matching:** map words to official INCI names, or mark them as unknown.
-6. **Result:** show functions and EU regulatory status from CosIng.
+```
+photo -> 1. find the ingredient list   (Faster R-CNN)
+      -> 2. find and straighten lines  (RapidOCR detector, orientation fix)
+      -> 3. read each line             (TrOCR base, fine-tuned on synthetic lines)
+      -> 4. match the official names   (EU INCI glossary, fuzzy matching)
+      -> 5. describe each ingredient   (EU CosIng functions, in plain words)
+```
+
+## Results
+
+Final scores on the 80 test photos, each model scored once:
+
+| Step | Measure | Value |
+|---|---|---|
+| 1. List detector | mAP50 / recall | 0.916 / 0.925 |
+| 3. Reader (list already cropped) | character / word error rate | 0.305 / 0.554 |
+| 4. Ingredients found after matching | precision / recall / F1 | 0.70 / 0.61 / 0.65 |
+
+About 6 ingredients in 10 are found and 7 in 10 of those found are right. With the detector
+instead of a hand-drawn box, 14 development photos give an F1 of 0.59 (0.64 with the box): the
+detector places the box well on 10 photos, misses one list and picks a wrong area on three.
+
+## Limits
+
+Blurry, small, curved or crumpled labels are often misread, and some photos are barely read at all.
+Fine-tuning on 544 hand-transcribed real lines did not help. The answer therefore tells what was
+recognised on the photo, not what is in the product: check the label. The detailed experiments,
+including the negative results, are below.
 
 ## Scope
 
@@ -33,6 +63,10 @@ uv sync
 uv run pre-commit install
 uv run pytest
 ```
+
+## Method and experiments
+
+The sections below document how each step was built and compared.
 
 ## Data
 
@@ -383,16 +417,19 @@ names are right). The result on the test photos is close to the one on the 14 de
 curved labels are often misread, so the application has to flag a low reliability and ask the user
 to check the label.
 
-### Test the reader on Hugging Face
+### The whole chain: `analyze` and the Hugging Face demo
 
-`deploy/huggingface/` holds a test page (Gradio) that reads a cropped photo of an ingredient list,
-the model card and a script that sends the model and its card to a private Hugging Face
-repository (`deploy/huggingface/publish.py`, see its docstring). A hosted test page is optional
-(`--with-space`) because free Gradio Spaces now need a PRO subscription; the page runs locally:
+`inci_lens.analyze` runs the five steps on a photo of a product (list detector, reading, official
+names, CosIng functions). `deploy/huggingface/` holds the Gradio demo built on it, the model cards
+and `publish.py`, which sends the reader, the detector and the demo to Hugging Face. The demo runs
+on a free ZeroGPU Space and can also be run here:
 
 ```bash
-MODEL_ID=models/trocr-base/best uv run --extra ocr --extra trocr --with gradio python deploy/huggingface/app.py
+uv run --extra ocr --extra trocr --extra train --with gradio python deploy/huggingface/app.py
 ```
+
+On the 14 development photos the chain gives an F1 of 0.59 with the detector, against 0.64 with
+the hand-drawn box.
 
 ### What each ingredient is for
 
