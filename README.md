@@ -369,6 +369,16 @@ The default is therefore 90. Some replacements counted as wrong are right spelli
 that is misprinted on the label or in the checked text. Even at 90, the application should show a
 corrected name as a suggestion, not as a fact. The test set was not scored with the correction.
 
+### Test the reader on Hugging Face
+
+`deploy/huggingface/` holds a test page (Gradio) that reads a cropped photo of an ingredient list,
+the model card and a script that sends the model and the page to two private Hugging Face
+repositories (`deploy/huggingface/publish.py`, see its docstring). The page can also be run here:
+
+```bash
+MODEL_ID=models/trocr-base/best uv run --extra ocr --extra trocr --with gradio python deploy/huggingface/app.py
+```
+
 ### What each ingredient is for
 
 ```bash

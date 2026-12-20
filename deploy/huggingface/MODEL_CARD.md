@@ -1,0 +1,82 @@
+---
+license: mit
+base_model: microsoft/trocr-base-printed
+library_name: transformers
+pipeline_tag: image-to-text
+tags:
+  - ocr
+  - trocr
+  - cosmetics
+  - ingredients
+  - inci
+language:
+  - en
+  - fr
+---
+
+# inci-lens TrOCR base: reading lines of cosmetic ingredient lists
+
+`microsoft/trocr-base-printed` fine-tuned to read **one line of text** from a photo of an ingredient
+list on a cosmetic or hair product (INCI names such as `SODIUM LAURETH SULFATE`). It is the reader
+of the [inci-lens](https://github.com/salma-mahjoub/inci-lens) project, a research project on
+reading ingredient lists from photos.
+
+## Use
+
+The model reads one text line at a time. To read a whole list, the lines must first be found and
+straightened (the project uses RapidOCR for this); the
+[demo Space](https://huggingface.co/spaces/REPLACE_USER/inci-lens-demo) does it for you.
+
+```python
+from PIL import Image
+from transformers import TrOCRProcessor, VisionEncoderDecoderModel
+
+processor = TrOCRProcessor.from_pretrained("REPLACE_USER/inci-lens-trocr-base")
+model = VisionEncoderDecoderModel.from_pretrained("REPLACE_USER/inci-lens-trocr-base")
+line = Image.open("line.png").convert("RGB")  # one text line, ideally 64 pixels high
+ids = model.generate(processor(images=line, return_tensors="pt").pixel_values, max_length=128)
+print(processor.batch_decode(ids, skip_special_tokens=True)[0])
+```
+
+Two settings of the project's reading code help: a line may not hold more letters than its width
+allows (it stops endless repetitions), and a beam search of 4.
+
+## Training
+
+- **Data:** 30,000 synthetic lines ("hard" level: colours, curvature, tilt, glare, blur, low
+  resolution, noise, JPEG). The texts are drawn from real ingredient lists of
+  [Open Beauty Facts](https://world.openbeautyfacts.com) (ODbL) and from the official EU glossary of
+  ingredient names. The products of the evaluation photos are excluded. Lines are rendered with
+  fonts installed on the author's computer; no font is distributed.
+- **Training:** 3 epochs, batch 8, learning rate 3e-5, mixed precision, one Kaggle T4 GPU.
+- **Validation on synthetic lines:** CER 0.039, WER 0.099 (not a measure of real-photo quality).
+
+## Results on real photos
+
+14 development photos (never used for training), the ingredient list already cropped, lines found
+with RapidOCR, beam search 4:
+
+| Measure | Value |
+|---|---|
+| Character error rate (CER) | 0.265 |
+| Word error rate (WER) | 0.506 |
+| Ingredients found, after correction with official names (F1) | 0.64 (precision 0.69, recall 0.60) |
+
+Compared with `microsoft/trocr-small-printed` trained the same way: CER 0.271 and F1 0.62, so the
+larger model helps only a little. The frozen test set of 80 photos has **not** been scored with this
+model yet; this card will be updated when it is.
+
+## Limits
+
+- Reading is good on sharp, well lit photos (some are read without a mistake) and poor on blurry,
+  small, curved or crumpled ones: some photos are barely read at all.
+- It reads lines of Latin-alphabet INCI text, not whole photos, and expects a crop around the
+  list.
+- Fine-tuning on 544 hand-transcribed real lines was tried and did **not** improve the results.
+- Do not use it to take decisions about allergies or health: check the label.
+
+## Licence and credits
+
+The model is released under the MIT licence, like its base model. Base model:
+[TrOCR](https://arxiv.org/abs/2109.10282) (Li et al., Microsoft). Ingredient texts: Open Beauty
+Facts contributors (ODbL).
