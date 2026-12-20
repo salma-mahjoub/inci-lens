@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it as below."
+title: "inci-lens: reading cosmetic ingredient lists from photos"
+type: software
+authors:
+  - family-names: Mahjoub
+    given-names: Salma
+repository-code: "https://github.com/salma-mahjoub/inci-lens"
+date-released: 2026-12-20

@@ -3,6 +3,9 @@ name = "inci-lens"
 version = "0.1.0"
 description = "Read cosmetic ingredient lists from product photos with computer vision."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Salma Mahjoub" }]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "numpy>=2.5.5",

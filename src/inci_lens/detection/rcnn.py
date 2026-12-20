@@ -102,3 +102,18 @@ def detect(
         boxes = output["boxes"].cpu().numpy() / [width, height, width, height]
         found.append((boxes.astype(float), output["scores"].cpu().numpy().astype(float)))
     return found
+
+
+def load_detector(weights: Path | str, device: str = "cpu"):
+    """A function that finds the ingredient list on an RGB photo: (boxes, scores), boxes being
+    (xmin, ymin, xmax, ymax) as fractions of the photo, best score first."""
+    model = build_model(pretrained=False)
+    model.load_state_dict(torch.load(weights, map_location=device))
+    model.to(device).eval()
+
+    def predict(photo_rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        tensor = torch.from_numpy(photo_rgb).permute(2, 0, 1).float() / 255
+        with torch.no_grad():
+            return detect(model, [tensor], device)[0]
+
+    return predict

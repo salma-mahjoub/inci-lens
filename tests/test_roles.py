@@ -84,3 +84,12 @@ def test_the_text_quotes_the_ingredients_and_the_source(cosing, glossary, langua
 
 def test_nothing_recognised_says_so(cosing, glossary) -> None:
     assert "No ingredient" in roles_answer.explain("zzzz", glossary, cosing).render("en")
+
+
+@pytest.mark.parametrize("language", ["en", "fr"])
+def test_unrecognised_text_is_flagged_but_never_repeated(cosing, glossary, language) -> None:
+    text = roles_answer.explain("Glycerin, Zorglub Extract", glossary, cosing).render(language)
+
+    assert "Zorglub" not in text
+    assert "GLYCERIN" in text
+    assert text.count("\n\n") >= 2  # a separate note about the unrecognised items

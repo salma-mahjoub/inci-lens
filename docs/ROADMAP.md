@@ -74,12 +74,12 @@ If time runs short, keep recognition and the synthetic data experiment, and drop
 
 ## Open decisions
 
-- Repository licence, to settle at the end of the project, when the repository goes public.
-  Ultralytics YOLO is AGPL-3.0: serving it in a public app means offering the app's source under
-  the same licence. Plan: keep the detector behind an interface. Validation favoured YOLO, but the
-  final test shows the two detectors about equal (see below), so nothing forces AGPL-3.0: the
-  torchvision Faster R-CNN (BSD) stays a serious option for a permissive licence. Decide at the
-  end, on speed, size and the other results.
+- Repository licence: **MIT** (decided 2026-12-20). The served detector is the torchvision Faster
+  R-CNN (BSD), as good as YOLO on the final test; Ultralytics YOLO (AGPL-3.0) is only used for
+  training experiments (`train` extra) and is not part of the served application.
+- Before making the repositories public: check about ten CosIng entries on the official site, keep
+  the credit to the European Commission, and decide what to do with the school e-mail address in
+  the git history.
 
 ## Detection results (shared metrics, confidence 0.25)
 
