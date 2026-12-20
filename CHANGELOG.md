@@ -4,15 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-20
 
-Towards 1.1.0: the web app.
+The web app: [inci-lens-app](https://github.com/salma-mahjoub/inci-lens-app), live at
+<https://inci-lens-app.vercel.app>.
 
 ### Added
 - **`inci_lens.payload.to_payload`**: the analysis as plain JSON (`schema_version` 1), with each
   ingredient's roles in French and English so a client can switch language without a new analysis.
 - **`/analyze` endpoint** on the Hugging Face demo, next to the existing page, for the web app.
 - Design of the web app: [`docs/web-app-design.md`](docs/web-app-design.md).
+
+### Known limits
+- The free ZeroGPU Space gives each visitor without a Hugging Face account a small daily number
+  of analyses; the app then says the daily limit is reached.
 
 ## [1.0.0] - 2026-12-20
 

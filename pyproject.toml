@@ -1,6 +1,6 @@
 [project]
 name = "inci-lens"
-version = "1.0.0"
+version = "1.1.0"
 description = "Read cosmetic ingredient lists from product photos with computer vision."
 readme = "README.md"
 license = "MIT"

@@ -4,7 +4,8 @@
 finds the ingredient list, reads it, matches the words to the official INCI names and says in plain
 words what each ingredient is for.
 
-[**Try the demo**](https://huggingface.co/spaces/salma-mahjoub/inci-lens-demo) ·
+[**Try the web app**](https://inci-lens-app.vercel.app) ·
+[Demo page](https://huggingface.co/spaces/salma-mahjoub/inci-lens-demo) ·
 [Reader model](https://huggingface.co/salma-mahjoub/inci-lens-trocr-base) ·
 [List detector](https://huggingface.co/salma-mahjoub/inci-lens-list-detector)
 
@@ -434,7 +435,10 @@ to check the label.
 `inci_lens.analyze` runs the five steps on a photo of a product (list detector, reading, official
 names, CosIng functions). `deploy/huggingface/` holds the Gradio demo built on it, the model cards
 and `publish.py`, which sends the reader, the detector and the demo to Hugging Face. The demo runs
-on a free ZeroGPU Space and can also be run here:
+on a free ZeroGPU Space and can also be run here. The same Space has an `/analyze` endpoint that
+returns the answer as JSON (see `inci_lens.payload`): it serves the installable web app,
+[inci-lens-app](https://github.com/salma-mahjoub/inci-lens-app) (French and English, light and
+dark, made for phones).
 
 ```bash
 uv run --extra ocr --extra trocr --extra train --with gradio python deploy/huggingface/app.py
