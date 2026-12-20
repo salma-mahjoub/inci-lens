@@ -431,6 +431,15 @@ The scripts also take `--track` to log a run as it finishes (`train_crnn`, `trai
 `detection.train`, `reading.pipeline`). Experiments: `reading-training` (arguments, the score of
 each epoch), `reading-evaluation` (CER and WER per reader, split and line detector), `detection`.
 
+## Licence and credits
+
+The code is released under the [MIT licence](LICENSE). The models: the reader is MIT (like
+`microsoft/trocr-base-printed`), the list detector is BSD-3-Clause (like torchvision). Data and
+credits: product photos and names from [Open Beauty Facts](https://openbeautyfacts.org)
+(photos CC BY-SA, database ODbL), official INCI names from Decision (EU) 2025/1175, ingredient
+functions from the European Commission's CosIng database. Cite the project with
+[CITATION.cff](CITATION.cff).
+
 ## Roadmap
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
