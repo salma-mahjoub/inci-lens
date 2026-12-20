@@ -18,6 +18,7 @@ import gradio as gr
 import torch
 
 from inci_lens.analyze import load_analyzer
+from inci_lens.payload import to_payload
 
 try:
     import spaces  # present on Hugging Face Spaces; gives a GPU only while `run` is running
@@ -55,6 +56,26 @@ def run(photo, language: str, beams: int):
     return result.render(language), result.photo, text
 
 
+@on_gpu
+def analyze_on_gpu(image) -> dict:
+    return to_payload(analyzer.analyze(image, beams=4))
+
+
+def analyze(photo: str) -> dict:
+    """For the web app: a photo file in, the structured answer (see `inci_lens.payload`) out.
+
+    The file is checked on the CPU first, so a wrong file never takes a GPU slot, and it is
+    deleted as soon as it is read: the demo keeps no photo.
+    """
+    try:
+        image = cv2.imread(photo)
+    finally:
+        Path(photo).unlink(missing_ok=True)
+    if image is None:
+        raise gr.Error("The file is not an image.")
+    return analyze_on_gpu(image)
+
+
 HERE = Path(__file__).parent
 EXAMPLES = [[str(path), "fr", 4] for path in sorted((HERE / "examples").glob("*.jpg"))]
 ARTICLE = """
@@ -78,7 +99,7 @@ not what is in the product. Not medical or allergy advice: always check the labe
 Ingredient functions: European Commission, CosIng.
 """
 
-demo = gr.Interface(
+page = gr.Interface(
     fn=run,
     inputs=[
         gr.Image(type="numpy", label="Photo of the back of a product"),
@@ -103,5 +124,16 @@ demo = gr.Interface(
     flagging_mode="never",
 )
 
+# The page above plus a second, API-only endpoint (/analyze) for the web app.
+# `delete_cache` also removes the uploaded files from the Space disk (checked every 10 minutes).
+with gr.Blocks(title="inci-lens: what is in this product?", delete_cache=(600, 600)) as demo:
+    page.render()
+    # Hidden components give the endpoint a real file input (gr.api would type it as text).
+    api_photo = gr.File(type="filepath", visible=False)
+    api_answer = gr.JSON(visible=False)
+    gr.Button(visible=False).click(
+        analyze, api_photo, api_answer, api_name="analyze", show_progress="hidden"
+    )
+
 if __name__ == "__main__":
-    demo.launch()
+    demo.launch(max_file_size="10mb")

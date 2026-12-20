@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Towards 1.1.0: the web app.
+
+### Added
+- **`inci_lens.payload.to_payload`**: the analysis as plain JSON (`schema_version` 1), with each
+  ingredient's roles in French and English so a client can switch language without a new analysis.
+- **`/analyze` endpoint** on the Hugging Face demo, next to the existing page, for the web app.
+- Design of the web app: [`docs/web-app-design.md`](docs/web-app-design.md).
+
 ## [1.0.0] - 2026-12-20
 
 First public release: the models, the full reading chain and a hosted demo.
