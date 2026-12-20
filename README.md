@@ -18,6 +18,18 @@ Do realistic synthetic data (blur, glare, curvature) improve text recognition on
 labels? The reader is trained on synthetic text lines and tested on 80 hand-annotated real photos
 that were never used for training and were scored once.
 
+## Built on hand-made data
+
+The results can be trusted because the evaluation data were made by hand, one photo at a time:
+
+- **94 real label photos annotated by hand**: a box drawn around the ingredient list and the full
+  text typed as printed (over 4,200 words). 80 of them form the frozen test set, 14 are kept for
+  development. This lets detection errors and reading errors be measured separately.
+- **544 real text lines transcribed by hand** from 106 products, used to test whether fine-tuning
+  on real lines helps (it did not, which is reported as a negative result).
+- Two annotation tools built for the project ([`inci_lens.annotation`](src/inci_lens/annotation)),
+  and the annotations themselves are versioned in [`annotations/`](annotations).
+
 ## How it works
 
 ```
@@ -170,8 +182,8 @@ uv run python -m inci_lens.reading.pack      # data/lines_colab.zip, grey lines 
 ```
 
 Upload the archive to Google Drive (`MyDrive/inci-lens/`) and run
-`notebooks/train_reading_colab.ipynb`, or upload `pack --levels hard --output data/lines_hard.zip`
-as a Kaggle dataset and run `notebooks/train_reading_kaggle.ipynb` (free T4 GPU). A quick local check: `uv run --extra train python -m
+`notebooks/experiments/train_reading_colab.ipynb`, or upload `pack --levels hard --output data/lines_hard.zip`
+as a Kaggle dataset and run `notebooks/experiments/train_reading_kaggle.ipynb` (free T4 GPU). A quick local check: `uv run --extra train python -m
 inci_lens.reading.train_crnn --data data/synthetic/realistic --epochs 5 --name smoke`.
 
 ### Reading real photos with the own readers
@@ -219,7 +231,7 @@ on `hard` reaches CER 0.412, below RapidOCR (0.452), but its WER (0.739) stays a
 
 ### Own text-line detector (negative result so far)
 
-`yolo26n-obb` was trained for 40 epochs on 2,700 synthetic paragraphs (`notebooks/train_lines_kaggle.ipynb`,
+`yolo26n-obb` was trained for 40 epochs on 2,700 synthetic paragraphs (`notebooks/experiments/train_lines_kaggle.ipynb`,
 `models/line-yolo`). On the synthetic validation paragraphs it is nearly perfect (mAP50 0.990,
 mAP50-95 0.832, precision 0.998, recall 0.999), but on the 14 spare photos it is worse than the
 RapidOCR detector with low thresholds (CER 0.468 with the CRNN `hard`):
@@ -241,7 +253,7 @@ spare photos only; the test set was not scored with this detector.
 ### Fine-tuned TrOCR
 
 `microsoft/trocr-small-printed` (62 M parameters) was fine-tuned on the same 30,000 `hard` lines
-(5 epochs on a Kaggle T4, `notebooks/train_trocr_kaggle.ipynb`; lines are packed at height 64
+(5 epochs on a Kaggle T4, `notebooks/experiments/train_trocr_kaggle.ipynb`; lines are packed at height 64
 because the processor resizes every line to 384x384). Synthetic validation CER is 0.037, against
 0.052 for the CRNN. On the 14 spare photos with the permissive detector:
 
@@ -283,7 +295,7 @@ On the 2,825 crops, 967 pass (837 train, 130 val); the rest are left out rather 
 uv run --extra ocr python -m inci_lens.detection.pseudo_lines --zip data/lines_real.zip
 ```
 
-`notebooks/train_lines_mixed_kaggle.ipynb` trains the detector on these crops mixed with the
+`notebooks/experiments/train_lines_mixed_kaggle.ipynb` trains the detector on these crops mixed with the
 synthetic paragraphs. The labels are RapidOCR's own, so this detector can at best match it on the
 lines it finds; the hope is that it cuts the lines it merges or misses, because it also learned
 from the clean synthetic labels.
@@ -477,6 +489,17 @@ credits: product photos and names from [Open Beauty Facts](https://openbeautyfac
 functions from the European Commission's CosIng database. Cite the project with
 [CITATION.cff](CITATION.cff).
 
-## Roadmap
+## Notebooks
 
-See [docs/ROADMAP.md](docs/ROADMAP.md).
+GPU training runs on free Colab or Kaggle notebooks, one per model:
+
+| Notebook | Trains |
+|---|---|
+| [`train_detection_colab`](notebooks/train_detection_colab.ipynb) | the ingredient-list detector |
+| [`train_trocr_base_kaggle`](notebooks/train_trocr_base_kaggle.ipynb) | the reader served by the demo (TrOCR base) |
+| [`experiments/`](notebooks/experiments) | the other readers and line detectors compared in the sections above, including the negative results (CRNN, TrOCR small, fine-tuning on real lines, line detectors) |
+
+## Design decisions
+
+See [docs/DECISIONS.md](docs/DECISIONS.md) for the choices behind the data, the models and the
+licence.
