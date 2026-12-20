@@ -12,6 +12,21 @@ tags:
 language:
   - en
   - fr
+model-index:
+  - name: inci-lens-trocr-base
+    results:
+      - task:
+          type: image-to-text
+        dataset:
+          name: inci-lens hand-annotated test photos (80, ingredient list cropped, lines found by RapidOCR)
+          type: inci-lens-test
+        metrics:
+          - type: cer
+            value: 0.305
+            name: Character error rate
+          - type: wer
+            value: 0.554
+            name: Word error rate
 ---
 
 # inci-lens TrOCR base: reading lines of cosmetic ingredient lists
@@ -19,7 +34,9 @@ language:
 `microsoft/trocr-base-printed` fine-tuned to read **one line of text** from a photo of an ingredient
 list on a cosmetic or hair product (INCI names such as `SODIUM LAURETH SULFATE`). It is the reader
 of the [inci-lens](https://github.com/salma-mahjoub/inci-lens) project, a research project on
-reading ingredient lists from photos.
+reading ingredient lists from photos. Try the whole chain (find the list, read it, describe each
+ingredient) in the [demo](https://huggingface.co/spaces/REPLACE_USER/inci-lens-demo); the first
+step is the [list detector](https://huggingface.co/REPLACE_USER/inci-lens-list-detector).
 
 ## Use
 
@@ -84,3 +101,14 @@ larger model helps only a little (compared on the development photos only).
 The model is released under the MIT licence, like its base model. Base model:
 [TrOCR](https://arxiv.org/abs/2109.10282) (Li et al., Microsoft). Ingredient texts: Open Beauty
 Facts contributors (ODbL).
+
+## Citation
+
+```bibtex
+@misc{mahjoub2026incilens,
+  author = {Mahjoub, Salma},
+  title  = {inci-lens: reading cosmetic ingredient lists from photos},
+  year   = {2026},
+  url    = {https://github.com/salma-mahjoub/inci-lens}
+}
+```

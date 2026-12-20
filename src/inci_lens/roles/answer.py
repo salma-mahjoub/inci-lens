@@ -18,33 +18,22 @@ from inci_lens.reading.correct import THRESHOLD, Glossary, split_items
 from inci_lens.roles.cosing import Cosing
 from inci_lens.roles.phrases import describe, most_telling
 
-INTRO_COUNT = 4  # names quoted in the first sentence
-UNKNOWN_SHOWN = 6  # unrecognised items listed at most
-
 TEXT = {
     "en": {
-        "intro": (
-            "This product lists {total} ingredients; {known} were recognised, among them {names}."
-        ),
+        "intro": "This product contains {known} recognised ingredients:",
         "bullet": "- **{name}**: {roles}.",
         "no_role": "CosIng gives no function for: {names}.",
-        "unknown": "Not recognised as official names (possibly misread): {names}.",
+        "unknown": "Some items of the text could not be recognised.",
         "none": "No ingredient could be recognised on this label.",
-        "source": (
-            "Source: EU CosIng database. A function says what an ingredient can do in a product, "
-            "not whether it is good or bad for you."
-        ),
+        "source": "Source: EU CosIng database.",
     },
     "fr": {
-        "intro": ("Ce produit liste {total} ingrédients ; {known} ont été reconnus, dont {names}."),
+        "intro": "Ce produit contient {known} ingrédients reconnus :",
         "bullet": "- **{name}** : {roles}.",
         "no_role": "CosIng ne donne pas de fonction pour : {names}.",
-        "unknown": "Non reconnus comme noms officiels (peut-être mal lus) : {names}.",
+        "unknown": "Certains éléments du texte n'ont pas pu être reconnus.",
         "none": "Aucun ingrédient n'a pu être reconnu sur cette étiquette.",
-        "source": (
-            "Source : base européenne CosIng. Une fonction dit ce qu'un ingrédient peut faire dans "
-            "un produit, pas s'il est bon ou mauvais pour toi."
-        ),
+        "source": "Source : base européenne CosIng.",
     },
 }
 
@@ -59,25 +48,17 @@ class Answer:
 
     def render(self, language: str = "en") -> str:
         words = TEXT[language]
-        total = len(self.described) + len(self.no_function) + len(self.unknown)
         recognised = [name for name, _ in self.described] + self.no_function
         if not recognised:
             return words["none"]
-        lines = [
-            words["intro"].format(
-                total=total, known=len(recognised), names=", ".join(recognised[:INTRO_COUNT])
-            ),
-            "",
-        ]
+        lines = [words["intro"].format(known=len(recognised)), ""]
         for name, functions in self.described:
             roles = "; ".join(describe(f, language) for f in most_telling(functions))
             lines.append(words["bullet"].format(name=name, roles=roles))
         if self.no_function:
             lines += ["", words["no_role"].format(names=", ".join(self.no_function))]
         if self.unknown:
-            shown = self.unknown[:UNKNOWN_SHOWN]
-            more = f" (+{len(self.unknown) - len(shown)})" if len(self.unknown) > len(shown) else ""
-            lines += ["", words["unknown"].format(names=", ".join(shown) + more)]
+            lines += ["", words["unknown"]]
         return "\n".join([*lines, "", words["source"]])
 
 

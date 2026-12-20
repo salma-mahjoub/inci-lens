@@ -41,6 +41,7 @@ def stage_space(target: Path) -> None:
     for name in ("app.py", "requirements.txt"):
         shutil.copy(HERE / name, target / name)
     shutil.copy(HERE / "SPACE_README.md", target / "README.md")
+    shutil.copytree(HERE / "examples", target / "examples")
     for path in DATA_FILES:
         (target / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(path, target / path)

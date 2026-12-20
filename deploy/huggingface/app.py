@@ -55,6 +55,29 @@ def run(photo, language: str, beams: int):
     return result.render(language), result.photo, text
 
 
+HERE = Path(__file__).parent
+EXAMPLES = [[str(path), "fr", 4] for path in sorted((HERE / "examples").glob("*.jpg"))]
+ARTICLE = """
+**How it works.** A Faster R-CNN finds the ingredient list on the photo, a TrOCR model reads it
+line by line, the words are matched to the official INCI names, and each ingredient is described
+with its functions from the European Commission's CosIng database. Everything is open: see the
+[reader](https://huggingface.co/salma-mahjoub/inci-lens-trocr-base) and the
+[list detector](https://huggingface.co/salma-mahjoub/inci-lens-list-detector).
+
+**Limits.** Blurry, small or curved labels are often misread; the answer says what was recognised,
+not what is in the product. Not medical or allergy advice: always check the label.
+
+**Privacy.** Photos are processed in memory to answer and are not kept by this demo.
+
+**Example photos:** Open Beauty Facts contributors, licence CC BY-SA
+([3564700091449](https://world.openbeautyfacts.org/product/3564700091449),
+[4902430333597](https://world.openbeautyfacts.org/product/4902430333597),
+[3564700193358](https://world.openbeautyfacts.org/product/3564700193358),
+[7391681038455](https://world.openbeautyfacts.org/product/7391681038455),
+[00036768](https://world.openbeautyfacts.org/product/00036768)).
+Ingredient functions: European Commission, CosIng.
+"""
+
 demo = gr.Interface(
     fn=run,
     inputs=[
@@ -72,9 +95,11 @@ demo = gr.Interface(
         "Photo of a cosmetic label → the ingredient list is found, read, matched to the official "
         "INCI names and each ingredient is described with its CosIng functions. It is a research "
         "demo: on hard test photos about 6 ingredients in 10 are found and 7 in 10 of those found "
-        "are right, so check the result against the label. A function says what an ingredient can "
-        "do, not whether it is good or bad for you."
+        "are right, so check the result against the label."
     ),
+    article=ARTICLE,
+    examples=EXAMPLES,
+    cache_examples=False,
     flagging_mode="never",
 )
 

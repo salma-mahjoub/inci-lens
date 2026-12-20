@@ -8,6 +8,16 @@ sdk_version: 6.34.0
 python_version: "3.12"
 app_file: app.py
 pinned: false
+license: mit
+short_description: Photo of a cosmetic label to the role of each ingredient
+models:
+  - salma-mahjoub/inci-lens-trocr-base
+  - salma-mahjoub/inci-lens-list-detector
+tags:
+  - ocr
+  - cosmetics
+  - ingredients
+  - inci
 ---
 
 Test page for inci-lens: upload the photo of the back of a cosmetic product. The ingredient

@@ -7,6 +7,21 @@ tags:
   - faster-rcnn
   - cosmetics
   - inci
+model-index:
+  - name: inci-lens-list-detector
+    results:
+      - task:
+          type: object-detection
+        dataset:
+          name: inci-lens hand-annotated test photos (80)
+          type: inci-lens-test
+        metrics:
+          - type: mean_average_precision
+            value: 0.916
+            name: mAP50
+          - type: recall
+            value: 0.925
+            name: Recall at confidence 0.25
 ---
 
 # inci-lens list detector
@@ -15,6 +30,8 @@ Faster R-CNN (torchvision, ResNet-50 FPN v2) that finds the **ingredient list** 
 the back of a cosmetic product. It is the first step of
 [inci-lens](https://huggingface.co/REPLACE_USER/inci-lens-trocr-base): find the list, read it,
 match the official INCI names, describe each ingredient.
+
+Try the whole chain in the [demo](https://huggingface.co/spaces/REPLACE_USER/inci-lens-demo).
 
 ## Use
 
@@ -52,3 +69,14 @@ very blurry photos may not work. The box can include text around the list.
 
 Weights and code of the detector: BSD-3-Clause, like torchvision. Training photos come from Open
 Beauty Facts contributors (see the project repository for their licences).
+
+## Citation
+
+```bibtex
+@misc{mahjoub2026incilens,
+  author = {Mahjoub, Salma},
+  title  = {inci-lens: reading cosmetic ingredient lists from photos},
+  year   = {2026},
+  url    = {https://github.com/salma-mahjoub/inci-lens}
+}
+```
