@@ -11,8 +11,6 @@ words what each ingredient is for.
 
 ![The demo on a shampoo label: the list is found, read and each ingredient is described](docs/images/demo.png)
 
-<!-- Demo video: coming soon. -->
-
 ## Research question
 
 Do realistic synthetic data (blur, glare, curvature) improve text recognition on real cosmetic
