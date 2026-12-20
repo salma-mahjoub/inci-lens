@@ -53,18 +53,22 @@ allows (it stops endless repetitions), and a beam search of 4.
 
 ## Results on real photos
 
-14 development photos (never used for training), the ingredient list already cropped, lines found
-with RapidOCR, beam search 4:
+The ingredient list is already cropped, lines are found with RapidOCR, beam search 4 and a length
+cap. The 80 test photos were scored **once**, after all choices were made on 14 development photos
+(never used for training).
 
-| Measure | Value |
-|---|---|
-| Character error rate (CER) | 0.265 |
-| Word error rate (WER) | 0.506 |
-| Ingredients found, after correction with official names (F1) | 0.64 (precision 0.69, recall 0.60) |
+| Measure | 14 development photos | 80 test photos |
+|---|---|---|
+| Character error rate (CER) | 0.265 | 0.305 |
+| Word error rate (WER) | 0.506 | 0.554 |
+| Ingredients found, as read (F1) | 0.63 | 0.62 (precision 0.67, recall 0.58) |
+| Ingredients found, after correction with official names (F1) | 0.64 | 0.65 (precision 0.70, recall 0.61) |
+
+On the test photos, 59 items were replaced by an official name and 75% of those replacements were
+right. In short, about 6 ingredients in 10 are found and 7 in 10 of those found are correct.
 
 Compared with `microsoft/trocr-small-printed` trained the same way: CER 0.271 and F1 0.62, so the
-larger model helps only a little. The frozen test set of 80 photos has **not** been scored with this
-model yet; this card will be updated when it is.
+larger model helps only a little (compared on the development photos only).
 
 ## Limits
 

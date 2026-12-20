@@ -9,3 +9,5 @@ pandas
 pillow
 pyarrow
 rapidfuzz>=3
+spaces
+torchvision

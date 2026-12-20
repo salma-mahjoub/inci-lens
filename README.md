@@ -367,13 +367,28 @@ A lower threshold raises the F1 but invents ingredients: replacing an item that 
 costs nothing to that score, while the user would see an ingredient that is not in the product.
 The default is therefore 90. Some replacements counted as wrong are right spellings of a name
 that is misprinted on the label or in the checked text. Even at 90, the application should show a
-corrected name as a suggestion, not as a fact. The test set was not scored with the correction.
+corrected name as a suggestion, not as a fact.
+
+Final score on the 80 test photos, scored once with the best reader (TrOCR base trained on
+synthetic lines, lines found with RapidOCR, orientation fix, beam search 4, length cap):
+
+| | CER | WER | Precision | Recall | F1 |
+|---|---|---|---|---|---|
+| Text as read | 0.305 | 0.554 | 0.667 | 0.58 | 0.62 |
+| Corrected at threshold 90 | | | 0.695 | 0.61 | 0.65 |
+
+About 6 ingredients in 10 are found and 7 in 10 of those found are right (75% of the replaced
+names are right). The result on the test photos is close to the one on the 14 development photos
+(F1 0.64), so the choices did not overfit them. This is the limit of the project: blurry, small or
+curved labels are often misread, so the application has to flag a low reliability and ask the user
+to check the label.
 
 ### Test the reader on Hugging Face
 
 `deploy/huggingface/` holds a test page (Gradio) that reads a cropped photo of an ingredient list,
-the model card and a script that sends the model and the page to two private Hugging Face
-repositories (`deploy/huggingface/publish.py`, see its docstring). The page can also be run here:
+the model card and a script that sends the model and its card to a private Hugging Face
+repository (`deploy/huggingface/publish.py`, see its docstring). A hosted test page is optional
+(`--with-space`) because free Gradio Spaces now need a PRO subscription; the page runs locally:
 
 ```bash
 MODEL_ID=models/trocr-base/best uv run --extra ocr --extra trocr --with gradio python deploy/huggingface/app.py

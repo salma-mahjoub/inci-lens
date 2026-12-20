@@ -1,62 +1,79 @@
-"""Test page for the inci-lens reader: a photo of an ingredient list in, the text read out.
+"""Test page of inci-lens: a photo of a product in, the plain-words answer out.
 
-Run on Hugging Face Spaces (see deploy/huggingface/README.md) or here:
+The whole chain runs: find the ingredient list, read it, match the official INCI names, describe
+each ingredient with its CosIng functions. Run on Hugging Face Spaces (ZeroGPU) or here:
 
-    MODEL_ID=models/trocr-base/best uv run --extra ocr --extra trocr --with gradio \
-        python deploy/huggingface/app.py
+    uv run --extra ocr --extra trocr --extra train --with gradio python deploy/huggingface/app.py
 
-The photo must already be cropped around the ingredient list (the list finder is not part of this
-demo). A private model needs the Space secret HF_TOKEN.
+Models: the reader and the list detector come from the Hub repositories named by the variables
+READER_ID and DETECTOR_ID (a private repository needs the Space secret HF_TOKEN); without them the
+local folders `models/...` are used.
 """
 
 import os
+from pathlib import Path
 
 import cv2
 import gradio as gr
-from rapidocr import RapidOCR
+import torch
 
-from inci_lens.reading.label import draw_lines, read_label
-from inci_lens.reading.pipeline import PERMISSIVE
-from inci_lens.reading.trocr import TrocrReader
+from inci_lens.analyze import load_analyzer
 
-MODEL_ID = os.environ.get("MODEL_ID", "models/trocr-base/best")
+try:
+    import spaces  # present on Hugging Face Spaces; gives a GPU only while `run` is running
 
-reader = TrocrReader.load(MODEL_ID)
-finder = RapidOCR(params=PERMISSIVE)
-orienter = RapidOCR()
+    on_gpu = spaces.GPU(duration=90)
+except ImportError:  # running here: no GPU service, everything stays on the CPU
+    on_gpu = lambda function: function  # noqa: E731
 
 
-def run(photo, turn_upright: bool, beams: int):
-    """Photo as an RGB array in; the text, the outlined lines and the line list out."""
+def local_or_hub(variable: str, default: str, filename: str | None = None) -> str:
+    """The Hub repository named by `variable` (downloaded), else the local `default`."""
+    repo = os.environ.get(variable)
+    if not repo:
+        return default
+    from huggingface_hub import hf_hub_download, snapshot_download
+
+    if filename:
+        return hf_hub_download(repo, filename)
+    return snapshot_download(repo)
+
+
+READER = local_or_hub("READER_ID", "models/trocr-base/best")
+DETECTOR = local_or_hub("DETECTOR_ID", "models/rcnn-baseline/best.pt", "best.pt")
+# ZeroGPU: put the models on "cuda" at start-up (the GPU is emulated until `run` is called).
+analyzer = load_analyzer(READER, Path(DETECTOR), "cuda" if torch.cuda.is_available() else "cpu")
+
+
+@on_gpu
+def run(photo, language: str, beams: int):
+    """Photo (RGB) in; the answer, the photo with the list outlined and the text read out."""
     if photo is None:
-        raise gr.Error("Add a photo of an ingredient list first.")
-    image = cv2.cvtColor(photo, cv2.COLOR_RGB2BGR)
-    reading = read_label(
-        image, reader, finder, orienter if turn_upright else None, beams=int(beams), cap=True
-    )
-    if not reading.lines:
-        raise gr.Error("No text line was found. Crop closer to the ingredient list.")
-    lines = "\n".join(f"{i}. {text}" for i, (_, text) in enumerate(reading.lines, start=1))
-    return reading.text, draw_lines(reading), lines
+        raise gr.Error("Add a photo of the back of a product first.")
+    result = analyzer.analyze(cv2.cvtColor(photo, cv2.COLOR_RGB2BGR), beams=int(beams))
+    text = result.reading.text if result.reading else ""
+    return result.render(language), result.photo, text
 
 
 demo = gr.Interface(
     fn=run,
     inputs=[
-        gr.Image(type="numpy", label="Ingredient list (cropped photo)"),
-        gr.Checkbox(value=True, label="Turn tall crops upright"),
+        gr.Image(type="numpy", label="Photo of the back of a product"),
+        gr.Radio(["fr", "en"], value="fr", label="Answer language"),
         gr.Slider(1, 4, value=4, step=1, label="Beam search (1 = fast, 4 = more careful)"),
     ],
     outputs=[
-        gr.Textbox(label="Text read", lines=6),
-        gr.Image(label="Lines found"),
-        gr.Textbox(label="Line by line", lines=8),
+        gr.Markdown(label="What is in this product"),
+        gr.Image(label="Ingredient list found"),
+        gr.Textbox(label="Text read (before matching)", lines=6),
     ],
-    title="inci-lens: reading ingredient lists",
+    title="inci-lens: what is in this product?",
     description=(
-        "A TrOCR model fine-tuned on synthetic ingredient lines reads the text of a cropped "
-        "photo. It is a research demo: blurry or small text is often misread (about 70% of the "
-        "ingredients of hard test photos are found), so check the result against the label."
+        "Photo of a cosmetic label → the ingredient list is found, read, matched to the official "
+        "INCI names and each ingredient is described with its CosIng functions. It is a research "
+        "demo: on hard test photos about 6 ingredients in 10 are found and 7 in 10 of those found "
+        "are right, so check the result against the label. A function says what an ingredient can "
+        "do, not whether it is good or bad for you."
     ),
     flagging_mode="never",
 )
